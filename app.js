@@ -5668,7 +5668,7 @@ function ticketInterpretarResumo(texto) {
   });
   const corpo = livres.join('\n');
   const tudo = original;
-  const t = ' ' + semAcento(tudo).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const t = ' ' + semAcento(tkNormalizarTexto(tudo)).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ') + ' '; // abreviações ("add", "n funciona") já por extenso
 
   // 2) cliente: rótulo ou melhor correspondência de nome na lista
   const STOP = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'ltda', 'me', 'epp', 'eireli', 'the', 'cia', 'sa', 'loja', 'casa', 'studio']);
@@ -5692,7 +5692,8 @@ function ticketInterpretarResumo(texto) {
   else res.avisos.push('Não achei o cliente no texto — escolha manualmente.');
 
   // 3) tipo
-  const conta = (lista) => lista.reduce((n, w) => n + (t.includes(' ' + w.trim() + ' ') ? 1 : 0), 0); // palavra inteira, sem pegar pedaços
+  const achadas = (lista) => lista.filter(w => t.includes(' ' + w.trim() + ' ')).map(w => w.trim()); // palavra inteira, sem pegar pedaços
+  const conta = (lista) => achadas(lista).length;
   const tiposValidos = Object.keys(TICKET_TIPOS);
   const tipoRot = rot.tipo ? tiposValidos.find(k => semAcento(rot.tipo).startsWith(semAcento(TICKET_TIPOS_TEXTO[k]).slice(0, 4))) : null;
   if (tipoRot) res.tipo = tipoRot;
@@ -5701,39 +5702,166 @@ function ticketInterpretarResumo(texto) {
     const max = Math.max(sc.bug, sc.melhoria, sc.manutencao);
     res.tipo = max === 0 ? 'manutencao' : (sc.bug === max ? 'bug' : sc.melhoria === max ? 'melhoria' : 'manutencao');
     if (max === 0) res.avisos.push('Não ficou claro o tipo — deixei como Manutenção, confira.');
+    else res.motivoTipo = 'texto fala em "' + achadas(TK_PALAVRAS_TIPO[res.tipo]).slice(0, 2).join('", "') + '"';
   }
 
   // 4) prioridade (negações como "sem pressa" / "não é urgente" vêm antes)
   const prioRot = rot.prioridade ? Object.keys(TICKET_PRIORIDADES).find(k => semAcento(rot.prioridade).startsWith(semAcento(TICKET_PRIORIDADES[k]).slice(0, 4))) : null;
-  if (prioRot) res.prioridade = prioRot;
-  else if (conta(TK_PALAVRAS_PRIORIDADE.baixa) > 0) res.prioridade = 'baixa';
-  else if (conta(TK_PALAVRAS_PRIORIDADE.urgente) > 0) res.prioridade = 'urgente';
-  else if (conta(TK_PALAVRAS_PRIORIDADE.alta) > 0) res.prioridade = 'alta';
-  else res.prioridade = res.tipo === 'bug' ? 'alta' : 'media';
+  const motivoPrio = (k) => { res.prioridade = k; res.motivoPrioridade = 'texto fala em "' + achadas(TK_PALAVRAS_PRIORIDADE[k])[0] + '"'; };
+  if (prioRot) { res.prioridade = prioRot; res.motivoPrioridade = 'informada no texto'; }
+  else if (conta(TK_PALAVRAS_PRIORIDADE.baixa) > 0) motivoPrio('baixa');
+  else if (conta(TK_PALAVRAS_PRIORIDADE.urgente) > 0) motivoPrio('urgente');
+  else if (conta(TK_PALAVRAS_PRIORIDADE.alta) > 0) motivoPrio('alta');
+  else { res.prioridade = res.tipo === 'bug' ? 'alta' : 'media'; res.motivoPrioridade = res.tipo === 'bug' ? 'padrão para bug' : 'padrão'; }
 
-  // 5) assunto e descrição
-  if (rot.titulo) res.titulo = rot.titulo;
-  else {
-    let frase = (corpo || tudo).split(/[\n.!?]/)[0].trim();
-    const limpa = frase.replace(/^(oi|ola|olá|bom dia|boa tarde|boa noite)[,!\s]*/i, '')
-      .replace(/^((o|a)\s+)?(cliente\s+)?[^,]{0,40}?\s+(falou|disse|pediu|avisou|mandou|informou|relatou|reclamou)\s+(que|pra|para)\s+/i, '')
-      .replace(/^((o|a)\s+)?(cliente\s+)?[^,]{0,40}?\s+(quer|precisa|gostaria de|deseja)\s+(de\s+|que\s+)?/i, '')
-      .replace(/[,;]?\s*(e|é|tá|ta|esta|está)?\s*(muito\s+)?(urgente|urgência|urgencia)\b[,.!]*/gi, '')
-      .replace(/[,;]?\s*(sem pressa|quando puder|quando der)\b[,.!]*/gi, '')
-      .replace(/\s{2,}/g, ' ').replace(/[,;\s]+$/, '').trim();
-    frase = limpa.length >= 8 ? limpa : frase;
-    if (frase.length > 80) frase = frase.slice(0, 80).replace(/\s+\S*$/, '') + '…';
-    res.titulo = frase ? frase.charAt(0).toUpperCase() + frase.slice(1) : '';
-  }
-  res.descricao = rot.descricao || corpo || (Object.keys(rot).length ? '' : tudo);
+  // 5) assunto e descrição — redigidos (sem nome do cliente, sem "falou que", sem "tá urgente", abreviações escritas por extenso)
+  const cliRes = res.clienteId ? getClients().find(c => c.id === res.clienteId) : null;
+  const textoBase = (rot.descricao || corpo || (Object.keys(rot).length ? '' : tudo)).replace(/https?:\/\/\S+/g, ' ').trim();
+  const frases = tkFrasesLimpas(textoBase, cliRes);
+  res.titulo = rot.titulo ? tkAjustarTitulo(tkNormalizarTexto(rot.titulo)) : tkAjustarTitulo(frases[0] || '');
+  res.onde = tkDetectarOnde(tkNormalizarTexto(tudo));
+  res.descricao = tkMontarDescricao(frases, res.tipo, res.onde);
 
-  // 6) campos técnicos (só os que dá pra deduzir com segurança)
+  // 6) documentação técnica: o que veio com rótulo é usado como está; o resto é sugerido conforme o tipo
   ['docCausa', 'docObservacoes', 'resumoTecnico', 'responsavelTecnico', 'responsavelDev'].forEach(k => { if (rot[k]) res[k] = rot[k]; });
-  const arquivos = rot.docArquivos || Array.from(new Set(tudo.match(/[\w./-]+\.(?:js|css|html|php|py|json|jsx|tsx|ts|vue|md)\b/gi) || [])).join(', ');
+  const arquivos = rot.docArquivos || tkExtrairArquivos(tudo);
   if (arquivos) res.docArquivos = arquivos;
   const link = rot.merge || (tudo.match(/https?:\/\/(?:www\.)?(?:github|gitlab|bitbucket)\.com\/\S+/i) || [])[0];
-  if (link) { res.merge = link; if (res.descricao === link) res.descricao = ''; }
+  if (link) res.merge = link;
+  const sug = tkDocsSugeridos({ tipo: res.tipo, titulo: res.titulo, frases, onde: res.onde });
+  if (!res.docCausa) res.docCausa = sug.docCausa;
+  if (!res.docObservacoes) res.docObservacoes = sug.docObservacoes;
+  res.motivoTipo = tipoRot ? 'informado no texto' : res.motivoTipo;
   return res;
+}
+
+// ---------- redação automática do ticket ----------
+// Abreviações e gírias comuns de WhatsApp → escrita por extenso (só palavra inteira).
+const TK_ABREVIACOES = [
+  ['tá', 'está'], ['ta', 'está'], ['tô', 'estou'], ['tb', 'também'], ['tbm', 'também'], ['vc', 'você'], ['vcs', 'vocês'],
+  ['q', 'que'], ['pq', 'porque'], ['pra', 'para'], ['pro', 'para o'], ['pros', 'para os'], ['n', 'não'], ['nao', 'não'], ['ñ', 'não'],
+  ['msm', 'mesmo'], ['td', 'tudo'], ['tds', 'todos'], ['hj', 'hoje'], ['qdo', 'quando'], ['qnd', 'quando'], ['cel', 'celular'],
+  ['msg', 'mensagem'], ['add', 'adicionar'], ['pc', 'computador'], ['vlw', ''], ['obg', ''], ['pfv', ''], ['pf', ''], ['por favor', ''], ['né', ''],
+  ['tipo assim', ''], ['sabe', '']
+];
+const TK_LOCAIS = [
+  ['celular', 'celular'], ['iphone', 'iPhone'], ['android', 'Android'], ['tablet', 'tablet'], ['computador', 'computador'],
+  ['notebook', 'computador'], ['pc', 'computador'], ['aplicativo', 'aplicativo'], ['app', 'aplicativo'], ['site', 'site'],
+  ['loja virtual', 'loja virtual'], ['checkout', 'checkout'], ['carrinho', 'carrinho'], ['painel', 'painel administrativo'],
+  ['instagram', 'Instagram'], ['whatsapp', 'WhatsApp'], ['email', 'e-mail'], ['e mail', 'e-mail'], ['google', 'Google']
+];
+const TK_CONECTORES = new Set(['da', 'de', 'do', 'das', 'dos', 'na', 'no', 'nas', 'nos', 'a', 'o', 'e', 'que', 'com', 'para', 'em', 'um', 'uma', 'os', 'as', 'cliente', 'loja', 'casa', 'studio', 'empresa']);
+
+function tkTrocarPalavra(s, de, para) {
+  const esc = de.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return s.replace(new RegExp(`(^|[^\\p{L}\\d])${esc}(?=$|[^\\p{L}\\d])`, 'giu'), (m, ini) => ini + para);
+}
+function tkNormalizarTexto(s) {
+  let r = ' ' + String(s || '') + ' ';
+  TK_ABREVIACOES.forEach(([de, para]) => { r = tkTrocarPalavra(r, de, para); });
+  return r.replace(/\b(k{3,}|rs+|ha(ha)+)\b/gi, '').replace(/\s+([,.!?])/g, '$1').replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ').trim();
+}
+function tkCapitalizar(s) { s = String(s || '').trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+
+// Limpa uma frase: tira saudação, "Fulano falou que", nome do cliente, urgência e conectores soltos.
+function tkLimparFrase(frase, cliente) {
+  let s = tkNormalizarTexto(frase);
+  for (let i = 0; i < 2; i++) s = s.replace(/^(oi|olá|ola|bom dia|boa tarde|boa noite|e aí|tudo bem|tudo bom)[,!.\s]*/i, '');
+  const prefixo = String.raw`^((o|a)\s+)?(cliente\s+)?(?:\S+\s+){0,6}?`;
+  s = s.replace(new RegExp(prefixo + String.raw`(falou|disse|avisou|informou|relatou|reclamou|comentou|explicou|mandou mensagem dizendo|mandou dizendo|está dizendo|esta dizendo)\s+(que|de)\s+`, 'i'), '')
+    .replace(new RegExp(prefixo + String.raw`(pediu|pede|solicitou|está pedindo|esta pedindo)\s+(para|que|de)?\s*`, 'i'), '')
+    .replace(new RegExp(prefixo + String.raw`(quer|queria|precisa|precisaria|gostaria|deseja)\s+(de\s+|que\s+)?`, 'i'), '');
+  s = s.replace(/[,;]?\s*(e|é|está|esta)?\s*(muito\s+|bem\s+)?(urgente|urgência|urgencia)\b[,.!]*/gi, '')
+    .replace(/[,;]?\s*(com urgência|o mais rápido possível|o quanto antes|assim que possível|assim que der|para ontem|sem pressa|quando puder|quando der|com calma)\b[,.!]*/gi, '');
+  if (cliente) {
+    const STOPN = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'ltda', 'me', 'epp', 'eireli', 'cia', 'sa']);
+    const tokens = new Set(semAcento(cliente.nome).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !STOPN.has(w)));
+    const saida = [];
+    let removeu = false;
+    s.split(/\s+/).forEach(w => {
+      const base = semAcento(w).replace(/[^a-z0-9]/g, '');
+      if (tokens.has(base) || (removeu && ['ltda', 'me', 'epp', 'eireli', 'sa'].includes(base))) {
+        while (saida.length && TK_CONECTORES.has(semAcento(saida[saida.length - 1]).replace(/[^a-z]/g, ''))) saida.pop();
+        if (/[,.!?]$/.test(w) && saida.length) saida[saida.length - 1] += w.slice(-1);
+        removeu = true;
+      } else { saida.push(w); removeu = false; }
+    });
+    s = saida.join(' ');
+  }
+  return s.replace(/^[\s,;:.\-–]+/, '')
+    .replace(/^(e|aí|ai|então|entao|que|daí|dai)\s+/i, '')
+    .replace(/[,\s]+(obrigad[oa]|valeu|grat[oa]|abraços?|att)[!.]*$/i, '')
+    .replace(/\s{2,}/g, ' ').replace(/[\s,;:\-–]+$/, '').trim();
+}
+// Quebra o relato em frases já limpas (descarta saudações e "obrigado").
+function tkFrasesLimpas(texto, cliente) {
+  return String(texto || '').split(/\n+|(?<=[.!?])\s+/)
+    .map(f => tkLimparFrase(f.replace(/[.!?]+$/, ''), cliente))
+    .filter(f => f.length >= 4 && !/^(obrigad[oa]|valeu|abraço|att|atenciosamente|grato|grata)\b/i.test(f))
+    .map(tkCapitalizar);
+}
+// Título curto e direto: sem artigo no começo, até ~70 caracteres, cortado em lugar que faz sentido (sem "…").
+function tkAjustarTitulo(frase) {
+  let s = String(frase || '').replace(/^(o|a|os|as|um|uma)\s+/i, '').trim();
+  if (s.length > 60) {
+    const corte = s.search(/,\s|\s(porque|pois|já que|mas|só que|e também|então)\s/i);
+    if (corte >= 15) s = s.slice(0, corte);
+  }
+  if (s.length > 70) s = s.slice(0, 71).replace(/\s+\S*$/, '');
+  for (let i = 0; i < 3; i++) s = s.replace(/[\s,;:]+(de|da|do|e|que|no|na|com|para|em|o|a|os|as|um|uma|mas|porque)$/i, '').replace(/[\s,;:.]+$/, '');
+  return tkCapitalizar(s);
+}
+function tkDetectarOnde(texto) {
+  const t = ' ' + semAcento(texto).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  return Array.from(new Set(TK_LOCAIS.filter(([w]) => t.includes(' ' + w + ' ')).map(([, rot]) => rot)));
+}
+function tkExtrairArquivos(texto) {
+  return Array.from(new Set(String(texto || '').match(/[\w./-]+\.(?:js|css|html|php|py|json|jsx|tsx|ts|vue|md|sql)\b/gi) || [])).join(', ');
+}
+function tkListaTexto(itens) { return itens.length <= 1 ? (itens[0] || '') : itens.slice(0, -1).join(', ') + ' e ' + itens[itens.length - 1]; }
+// Descrição (vai também no PDF da melhoria): o relato reescrito + onde acontece, em linguagem simples.
+function tkMontarDescricao(frases, tipo, onde) {
+  if (!frases.length) return '';
+  return frases.map(f => /[.!?]$/.test(f) ? f : f + '.').join(' ');
+}
+// Documentação interna sugerida conforme o tipo — nada é inventado: a causa fica marcada como "a confirmar".
+const TK_CAUSA_PENDENTE = 'Causa ainda não confirmada — atualizar após a análise.';
+function tkDocsSugeridos({ tipo, titulo, frases, onde }) {
+  const extra = (frases || []).slice(1).map(f => /[.!?]$/.test(f) ? f : f + '.').join(' ');
+  const ondeTxt = onde && onde.length ? tkListaTexto(onde) : '';
+  const tit = String(titulo || '').replace(/[.!?]+$/, '');
+  if (tipo === 'bug') return {
+    docCausa: `Sintoma relatado pelo cliente: ${tit}.${extra ? ' Detalhes: ' + extra : ''}\n${TK_CAUSA_PENDENTE}`,
+    docObservacoes: `Depois de corrigir, testar ${ondeTxt ? 'em: ' + ondeTxt + ' —' : 'no mesmo cenário relatado'} e conferir as outras telas que usam o mesmo recurso, para o problema não voltar.`
+  };
+  if (tipo === 'melhoria') return {
+    docCausa: `Pedido de melhoria do cliente: ${tit}.${extra ? ' Contexto: ' + extra : ''}`,
+    docObservacoes: 'Validar com o cliente antes de publicar e descrever o ajuste no texto "Ajustes realizados" (vai no PDF do relatório).'
+  };
+  return {
+    docCausa: `Manutenção solicitada pelo cliente: ${tit}.${extra ? ' Detalhes: ' + extra : ''}`,
+    docObservacoes: `Fazer backup antes de alterar e conferir${ondeTxt ? ' (' + ondeTxt + ')' : ' o site'} funcionando normalmente depois da mudança.`
+  };
+}
+// Na edição/conclusão: completa só os campos de documentação que estão vazios, com base no que já foi preenchido.
+function ticketCompletarDocumentacaoNoForm() {
+  const v = id => (qs(id) ? qs(id).value.trim() : '');
+  const tipo = v('#tkTipo'), titulo = v('#tkTitulo'), descricao = v('#tkDescricao'), feito = v('#tkResumo');
+  const frases = tkFrasesLimpas(descricao, null);
+  const onde = tkDetectarOnde(titulo + ' ' + descricao);
+  const sug = tkDocsSugeridos({ tipo, titulo, frases, onde });
+  const preenchidos = [], avisos = [];
+  const set = (id, val, nome) => { if (qs(id) && !v(id) && val) { qs(id).value = val; preenchidos.push(nome); } };
+  set('#tkDocCausa', sug.docCausa, 'causa');
+  set('#tkDocArquivos', tkExtrairArquivos([feito, v('#tkMerge'), descricao].join(' ')), 'arquivos');
+  set('#tkDocObs', sug.docObservacoes, 'cuidados');
+  // texto do PDF do cliente: o detalhe técnico só entra se não tiver nome de arquivo/link (isso é interno)
+  const feitoCliente = feito && !tkExtrairArquivos(feito) && !/https?:\/\//i.test(feito) ? ' ' + tkCapitalizar(tkNormalizarTexto(feito)).replace(/([^.!?])$/, '$1.') : '';
+  if (tipo === 'melhoria' && feito) set('#tkResumoCliente', `Realizamos o ajuste solicitado: ${titulo.replace(/[.!?]+$/, '')}.${feitoCliente}`, 'texto para o cliente');
+  if (v('#tkDocCausa').includes(TK_CAUSA_PENDENTE)) avisos.push('a causa ainda está como "não confirmada" — escreva a causa real');
+  if (!feito) avisos.push('"O que foi feito" está vazio');
+  if (!v('#tkDocArquivos')) avisos.push('informe os arquivos/módulos alterados');
+  return { preenchidos, avisos };
 }
 
 function ticketAplicarResumoNoForm(r) {
@@ -5777,7 +5905,7 @@ function openTicketModal(id, opts) {
       ${editing ? '' : `
       <div class="field" style="background:var(--paper-2, rgba(5,89,245,.06)); border:1px dashed var(--line, #9bb); border-radius:8px; padding:12px;">
         <label class="field-label">⚡ Resumo rápido (opcional) — escreva do seu jeito que eu preencho o formulário</label>
-        <textarea class="input" id="tkResumoRapido" style="min-height:70px; font-family:inherit; font-size:14px;" placeholder="Ex.: A Maria da Padaria Sol falou que o botão de pagar não funciona no celular, tá urgente"></textarea>
+        <textarea class="input" id="tkResumoRapido" style="min-height:70px; font-family:inherit; font-size:14px;" placeholder="Ex.: A Maria da Padaria Sol falou que o botão de pagar não funciona no celular, tá urgente  (Ctrl+Enter preenche)"></textarea>
         <div style="display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap;">
           <button type="button" class="btn btn-ghost btn-sm" id="btnPreencherResumo">Preencher automaticamente</button>
           <span class="view-desc" id="tkResumoRapidoMsg" style="margin:0;"></span>
@@ -5864,7 +5992,11 @@ function openTicketModal(id, opts) {
         <label class="field-label">Ajustes realizados — texto para o cliente (vai no PDF da melhoria; obrigatório para concluir)</label>
         <textarea class="input" id="tkResumoCliente" style="min-height:80px; font-family:inherit; font-size:14px;" placeholder="Explique em linguagem simples o que mudou, para o cliente ter ciência.">${editing ? escapeHtml(editing.resumoCliente || '') : ''}</textarea>
       </div>
-      <div class="section-title" style="margin:6px 0 10px; font-size:15px;">Documentação técnica (interna — fica na aba Documentação)</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin:6px 0 10px;">
+        <div class="section-title" style="margin:0; font-size:15px;">Documentação técnica (interna — fica na aba Documentação)</div>
+        ${editing ? `<button type="button" class="btn btn-ghost btn-sm" id="btnCompletarDoc" title="Preenche só os campos de documentação que estão vazios, com base no assunto, descrição e no que foi feito">✨ Completar documentação</button>` : ''}
+      </div>
+      ${editing ? `<div class="view-desc" id="tkCompletarMsg" style="margin:-4px 0 10px;"></div>` : ''}
       <div class="field">
         <label class="field-label">Causa / contexto do problema</label>
         <textarea class="input" id="tkDocCausa" style="min-height:56px; font-family:inherit; font-size:14px;">${editing ? escapeHtml(editing.docCausa || '') : ''}</textarea>
@@ -5898,9 +6030,16 @@ function openTicketModal(id, opts) {
       const cli = r.clienteId ? getClients().find(c => c.id === r.clienteId) : null;
       const partes = [];
       if (cli) partes.push('cliente: ' + cli.nome);
-      partes.push('tipo: ' + TICKET_TIPOS_TEXTO[r.tipo]);
-      partes.push('prioridade: ' + TICKET_PRIORIDADES[r.prioridade]);
-      msg.textContent = 'Preenchido → ' + partes.join(' · ') + '. Confira os campos antes de abrir.' + (r.avisos.length ? ' ⚠️ ' + r.avisos.join(' ') : '');
+      partes.push('tipo: ' + TICKET_TIPOS_TEXTO[r.tipo] + (r.motivoTipo ? ` (${r.motivoTipo})` : ''));
+      partes.push('prioridade: ' + TICKET_PRIORIDADES[r.prioridade] + (r.motivoPrioridade ? ` (${r.motivoPrioridade})` : ''));
+      if (r.onde && r.onde.length) partes.push('onde: ' + tkListaTexto(r.onde));
+      msg.textContent = 'Preenchido → ' + partes.join(' · ') + '. Título, descrição e documentação foram redigidos — confira antes de abrir.' + (r.avisos.length ? ' ⚠️ ' + r.avisos.join(' ') : '');
+    };
+    qs('#tkResumoRapido').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); qs('#btnPreencherResumo').click(); } });
+  } else {
+    qs('#btnCompletarDoc').onclick = () => {
+      const { preenchidos, avisos } = ticketCompletarDocumentacaoNoForm();
+      qs('#tkCompletarMsg').textContent = (preenchidos.length ? 'Preenchido: ' + preenchidos.join(', ') + '.' : 'Nenhum campo vazio para completar.') + (avisos.length ? ' ⚠️ Falta: ' + avisos.join('; ') + '.' : ' ✓ Documentação completa.');
     };
   }
   qs('#ticketForm').onsubmit = (e) => {

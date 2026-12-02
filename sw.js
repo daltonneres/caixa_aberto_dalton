@@ -9,7 +9,7 @@
    (ativado em firebase-config.js com enablePersistence).
    ======================================================= */
 
-const CACHE_NAME = 'caixa-aberto-v22';
+const CACHE_NAME = 'caixa-aberto-v23';
 
 const APP_SHELL = [
   './',
