@@ -5524,8 +5524,7 @@ function renderTickets() {
           <div class="ledger-actions" style="flex-wrap:wrap;">
             ${t.status === 'aberto' ? `<button class="btn btn-primary btn-sm" data-ticket-iniciar="${t.id}">▶ Iniciar</button>` : ''}
             ${t.status !== 'concluido' ? `<button class="btn btn-ghost btn-sm" data-ticket-concluir="${t.id}">✓ Concluir</button>` : ''}
-            ${t.status === 'concluido' && ticketTipo(t) === 'melhoria' ? `<button class="btn btn-ghost btn-sm" data-ticket-relatorio="${t.id}">📄 Relatório</button>` : ''}
-            ${cli ? `<button class="btn btn-whatsapp btn-sm" data-ticket-avisar="${t.id}" title="Avisar o cliente sobre a situação atual">${avisou(t.status) ? '✓ Avisado' : 'Avisar'}</button>` : ''}
+            ${cli ? `<button class="btn btn-whatsapp btn-sm" data-ticket-avisar="${t.id}" title="${t.status === 'concluido' ? 'Abre a mensagem de conclusão (com o PDF, se for melhoria) para enviar de novo' : 'Avisar o cliente sobre a situação atual'}">${t.status === 'concluido' ? (avisou('concluido') ? '↻ Reenviar conclusão' : '📤 Enviar conclusão') : (avisou(t.status) ? '✓ Avisado' : 'Avisar')}</button>` : ''}
             <button class="btn btn-ghost btn-sm" data-ticket-edit="${t.id}">Editar</button>
             <button class="btn btn-danger btn-sm" data-ticket-del="${t.id}">Excluir</button>
           </div>
@@ -5610,7 +5609,7 @@ function renderTicketsDocumentacao() {
               </div>
             </details>
           </div>
-          <div class="ledger-actions"><button class="btn btn-ghost btn-sm" data-ticket-edit="${t.id}">Editar</button></div>
+          <div class="ledger-actions" style="flex-wrap:wrap;">${cli && t.status === 'concluido' ? `<button class="btn btn-whatsapp btn-sm" data-ticket-avisar="${t.id}" title="Abre a mensagem de conclusão (com o PDF, se for melhoria) para enviar de novo">${(t.avisos || []).some(a => a.evento === 'concluido') ? '↻ Reenviar conclusão' : '📤 Enviar conclusão'}</button>` : ''}<button class="btn btn-ghost btn-sm" data-ticket-edit="${t.id}">Editar</button></div>
         </div>`;
       }).join('')}
     </div>
@@ -5618,6 +5617,7 @@ function renderTicketsDocumentacao() {
   `;
   ticketAbasBind();
   qsa('[data-ticket-edit]').forEach(b => b.onclick = () => openTicketModal(b.dataset.ticketEdit));
+  qsa('[data-ticket-avisar]').forEach(b => b.onclick = () => ticketNotificar(b.dataset.ticketAvisar, 'concluido'));
   const filtrar = () => {
     const termo = (qs('#docBusca').value || '').trim().toLowerCase(), tipo = qs('#docTipo').value;
     let visiveis = 0;
@@ -5949,6 +5949,7 @@ function openTicketModal(id, opts) {
     }
     saveTickets(lista);
     closeModal();
+    if (evento === 'concluido') { _ticketAba = 'tickets'; _ticketFiltro = 'concluido'; } // não some da tela depois de concluir
     renderTickets();
     if (evento) ticketNotificar(ticket.id, evento);
   };
