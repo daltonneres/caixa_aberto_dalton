@@ -1366,3 +1366,35 @@ button:focus-visible, .nav-btn:focus-visible, input:focus-visible{
 .orvyn-home-card:hover{border-color:var(--ov-lav);}
 .orvyn-footer span:last-child{color:var(--ov-ink);font-weight:700;}
 .orvyn-client-tag,.orvyn-badge{background:#E8E5F0;color:#1C1338;box-shadow:inset 0 -2px 0 #B7FF44;}
+
+
+/* ===== MENU AGRUPADO + BADGES ===== */
+.nav-group-label{
+  margin:14px 0 4px; padding:0 12px;
+  font-size:10.5px; font-weight:600; letter-spacing:.09em; text-transform:uppercase;
+  color:rgba(197,210,232,.62);
+}
+.nav-badge{
+  float:right; min-width:20px; padding:1px 7px; margin-left:8px;
+  border-radius:999px; background:var(--brick); color:#fff;
+  font-size:11.5px; font-weight:700; line-height:18px; text-align:center;
+}
+.nav-btn.active .nav-badge{background:#fff; color:var(--brick);}
+
+/* ===== AVISOS DE HOJE (dia 1º e vencimento) ===== */
+.avisos-hoje{
+  background:var(--card); border:1px solid var(--line); border-left:4px solid var(--brand);
+  border-radius:8px; padding:14px 16px; margin:0 0 20px;
+}
+.avisos-hoje-titulo{font-weight:600; font-size:15px; margin-bottom:2px;}
+.avisos-hoje-sub{font-size:12.5px; color:var(--ink-soft); margin-bottom:10px;}
+.avisos-hoje-row{
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  padding:8px 0; border-top:1px solid var(--line);
+}
+.avisos-hoje-row .ah-nome{flex:1; min-width:150px; font-weight:500;}
+.avisos-hoje-row .ah-nome small{display:block; font-weight:400; color:var(--ink-soft); font-size:12px;}
+
+/* ===== ALERTA DE BLOQUEIO (18h) ===== */
+.bloq-alerta-texto{font-size:16px; line-height:1.5; margin:0 0 10px;}
+.bloq-alerta-links{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;}

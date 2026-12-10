@@ -680,6 +680,95 @@ function diaVencimentoValido(d) {
   return Number.isFinite(n) ? Math.min(28, Math.max(1, n)) : 5;
 }
 
+// ---------- SUSPENSÃO DE CLIENTE ----------
+// O cliente continua na base, mas para de gerar mensalidades. Cada suspensão é
+// um período { inicio, fim, motivo } (fim = null enquanto estiver suspenso).
+// Regra da mensalidade de um mês (vencimento = V):
+//   suspendeu ANTES de V  -> não paga esse mês;  suspendeu em V ou depois -> paga
+//   voltou EM V ou antes  -> paga esse mês;      voltou DEPOIS de V -> não paga
+function clienteSuspenso(c) {
+  const s = c && c.suspensoes;
+  return !!(s && s.length && !s[s.length - 1].fim);
+}
+function suspensaoAtual(c) {
+  return clienteSuspenso(c) ? c.suspensoes[c.suspensoes.length - 1] : null;
+}
+function vencimentoEmSuspensao(cli, vencISO) {
+  return (cli.suspensoes || []).some(s => s.inicio < vencISO && (!s.fim || vencISO < s.fim));
+}
+// Cliente com mensalidade automática E ativo (não suspenso).
+function recorrenteAtivo(c) { return !!(c && c.recorrente && !clienteSuspenso(c)); }
+
+// Mensalidades automáticas em aberto que seriam canceladas ao suspender nessa data.
+function mensalidadesACancelar(clientId, dataISO) {
+  return getCharges().filter(ch => ch.clientId === clientId && ch.recorrente && !ch.isenta &&
+    chargeStatus(ch) !== 'pago' && String(ch.vencimento || '') > dataISO);
+}
+function suspenderCliente(clientId, dataISO, motivo) {
+  const cancelar = new Set(mensalidadesACancelar(clientId, dataISO).map(ch => ch.id));
+  if (cancelar.size) saveCharges(getCharges().filter(ch => !cancelar.has(ch.id)));
+  saveClients(getClients().map(c => c.id !== clientId ? c : {
+    ...c, suspensoes: [...(c.suspensoes || []), { inicio: dataISO, fim: null, motivo: motivo || '' }]
+  }));
+  return cancelar.size;
+}
+function reativarCliente(clientId, dataISO) {
+  saveClients(getClients().map(c => {
+    if (c.id !== clientId || !clienteSuspenso(c)) return c;
+    const lista = c.suspensoes.slice();
+    const ult = lista[lista.length - 1];
+    lista[lista.length - 1] = { ...ult, fim: dataISO < ult.inicio ? ult.inicio : dataISO };
+    const cli = { ...c, suspensoes: lista };
+    // reabre o mês do retorno: se voltou até o vencimento, a mensalidade daquele mês é lançada
+    const mesRet = dataISO.slice(0, 7);
+    if (cli.recorrenciaUltimoMes && cli.recorrenciaUltimoMes >= mesRet) cli.recorrenciaUltimoMes = mesAnteriorISO(mesRet);
+    return cli;
+  }));
+  gerarMensalidadesRecorrentes();
+}
+function openSuspensaoModal(clientId, onDone) {
+  const cli = clientById(clientId);
+  if (!cli) return;
+  const suspenso = clienteSuspenso(cli);
+  const hoje = todayISO();
+  const diaV = diaVencimentoValido(cli.diaVencimento);
+  const regra = cli.recorrente
+    ? `<div class="view-desc" style="margin-bottom:12px;">Vencimento da mensalidade: dia ${diaV}. ${suspenso
+        ? 'Se voltar <b>até</b> o dia do vencimento, a mensalidade daquele mês é lançada; se voltar <b>depois</b>, só começa a cobrar no mês seguinte.'
+        : 'Se suspender <b>antes</b> do dia do vencimento, a mensalidade do mês é cancelada; se suspender <b>no dia ou depois</b>, ela continua valendo.'}</div>`
+    : '';
+  openModal(`
+    <div class="modal-title">${suspenso ? '▶ Reativar cliente' : '⏸ Suspender cliente'} — ${escapeHtml(cli.nome)}</div>
+    ${suspenso ? `<div class="view-desc" style="margin-bottom:12px;">Suspenso desde ${formatDateBR(suspensaoAtual(cli).inicio)}${suspensaoAtual(cli).motivo ? ' · ' + escapeHtml(suspensaoAtual(cli).motivo) : ''}</div>` : `
+      <div class="view-desc" style="margin-bottom:12px;">O cadastro, os projetos e o histórico continuam guardados. Nenhuma mensalidade nova é lançada enquanto estiver suspenso.</div>`}
+    ${regra}
+    <div class="field">
+      <label class="field-label">${suspenso ? 'Data da volta' : 'Data da suspensão'}</label>
+      <input class="input" type="date" id="susData" value="${hoje}">
+    </div>
+    ${suspenso ? '' : `<div class="field"><label class="field-label">Motivo (opcional)</label><input class="input" id="susMotivo" placeholder="Ex.: saiu do pacote, pretende voltar"></div>`}
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="susCancelar">Cancelar</button>
+      <button class="btn btn-primary" id="susConfirmar">${suspenso ? 'Reativar' : 'Suspender'}</button>
+    </div>
+  `);
+  qs('#susCancelar').onclick = closeModal;
+  qs('#susConfirmar').onclick = () => {
+    const data = qs('#susData').value;
+    if (!data) { alert('Informe a data.'); return; }
+    if (suspenso) {
+      reativarCliente(clientId, data);
+      closeModal();
+    } else {
+      const n = mensalidadesACancelar(clientId, data).length;
+      if (n && !confirm(`${n} mensalidade${n > 1 ? 's' : ''} em aberto (vencimento depois de ${formatDateBR(data)}) ${n > 1 ? 'serão canceladas' : 'será cancelada'}. Confirma?`)) return;
+      suspenderCliente(clientId, data, (qs('#susMotivo').value || '').trim());
+      closeModal();
+    }
+    if (onDone) onDone();
+  };
+}
+
 // Como cada cliente recorrente paga a mensalidade: 'pix' (padrão), 'boleto' ou 'cartao'.
 // Boleto e cartão são gerados por você a cada ciclo (depois que o anterior foi pago),
 // então a cobrança nasce sozinha, mas "sem os dados" até você anexar o boleto/link.
@@ -726,8 +815,8 @@ function gerarMensalidadesRecorrentes() {
     let guard = 0;
     while (mes <= mesHoje && guard++ < 36) {
       const id = `rec-${cli.id}-${mes}`;
-      if (!ids.has(id) && !cobMensalidadeNoMes(charges, cli.id, mes)) {
-        const venc = `${mes}-${String(diaVencimentoValido(cli.diaVencimento)).padStart(2, '0')}`;
+      const venc = `${mes}-${String(diaVencimentoValido(cli.diaVencimento)).padStart(2, '0')}`;
+      if (!ids.has(id) && !cobMensalidadeNoMes(charges, cli.id, mes) && !vencimentoEmSuspensao(cli, venc)) {
         const planoTxt = cli.plano || 'plano';
         const base = {
           id, clientId: cli.id, avulsoNome: null, avulsoTelefone: null,
@@ -1087,6 +1176,7 @@ function enterApp() {
   currentDetailClientId = null;
   navigate('dashboard');
   refreshBrandBar();
+  iniciarMonitorBloqueios();
 }
 
 function showLockScreen() {
@@ -1130,7 +1220,7 @@ function navigate(view, options = {}) {
   if (view === 'orvyn') _orvynSubpage = options.orvynSubpage || 'home';
   if (view === 'contratos') _contratosOrigemFiltro = options.origem || 'orvyn';
   applyDashboardValuesVisibility(view === 'dashboard' && _dashboardValuesHidden);
-  qsa('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === (view === 'mensalidades' ? 'servicos' : view)));
+  qsa('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === (view === 'mensalidades' ? 'servicos' : view === 'recorrencias' ? 'cobrancas' : view)));
   const navAtivo = qs('.nav-btn.active');
   if (navAtivo && navAtivo.scrollIntoView) navAtivo.scrollIntoView({ block: 'nearest' });
   const renderers = {
@@ -1154,6 +1244,7 @@ function navigate(view, options = {}) {
     config: renderConfig
   };
   (renderers[view] || renderDashboard)();
+  atualizarBadgesMenu();
 }
 
 function refreshBrandBar() {
@@ -1491,8 +1582,8 @@ function renderDashboard() {
 
   const abertas = charges.filter(c => chargeStatus(c) !== 'pago');
   const nAtrasadas = abertas.filter(c => chargeStatus(c) === 'atrasado').length;
-  const recorrenteMes = clients.filter(c => c.recorrente).reduce((s, c) => s + (Number(c.valorPlano) || 0), 0);
-  const nRecorrentes = clients.filter(c => c.recorrente).length;
+  const recorrenteMes = clients.filter(recorrenteAtivo).reduce((s, c) => s + (Number(c.valorPlano) || 0), 0);
+  const nRecorrentes = clients.filter(recorrenteAtivo).length;
   const orcAndamento = getOrcamentos().filter(o => ['enviado', 'aguardando_retorno'].includes(o.status || 'nao_enviado'));
   const orcSemNovidade = orcAndamento.filter(o => daysUntil(o.atualizadoEm || o.criadoEm) <= -3).length;
   const nNegociacoes = getNegociacoes();
@@ -1514,6 +1605,8 @@ function renderDashboard() {
         <button class="btn btn-ghost btn-sm" id="qaOrcamento">+ Orçamento</button>
       </div>
     </div>
+
+    ${blocoAvisosHoje()}
 
     ${aniversariantesHoje.length > 0 ? `
       <div class="today-banner birthday-banner">
@@ -1616,6 +1709,7 @@ function renderDashboard() {
 
   applyDashboardValuesVisibility(_dashboardValuesHidden);
   bindChargeActions();
+  bindAvisosHoje();
   qsa('[data-view-client]').forEach(a => a.onclick = (e) => { e.preventDefault(); renderClienteDetalhe(a.dataset.viewClient); });
   qsa('[data-go-orc]').forEach(el => el.onclick = () => { _servicosTab = 'orcamentos'; navigate('servicos'); });
   qsa('[data-go]').forEach(el => el.onclick = (e) => { e.preventDefault(); navigate(el.dataset.go); });
@@ -1657,7 +1751,7 @@ function renderClientes() {
     if (chargeStatus(ch) === 'atrasado') atrasados.add(ch.clientId);
   });
   const nComAberto = clients.filter(c => aberto[c.id] > 0).length;
-  const nRecorrentes = clients.filter(c => c.recorrente).length;
+  const nRecorrentes = clients.filter(recorrenteAtivo).length;
 
   qs('#main').innerHTML = `
     <div class="view-header">
@@ -1696,6 +1790,7 @@ function renderClientes() {
           <option value="atrasado" ${_clientesFiltro.status === 'atrasado' ? 'selected' : ''}>Com atraso</option>
           <option value="emdia" ${_clientesFiltro.status === 'emdia' ? 'selected' : ''}>Em dia</option>
           <option value="recorrente" ${_clientesFiltro.status === 'recorrente' ? 'selected' : ''}>Mensalidade automática</option>
+          <option value="suspenso" ${_clientesFiltro.status === 'suspenso' ? 'selected' : ''}>Suspensos</option>
         </select>
         <select class="input filter-select" id="cliOrigem">
           <option value="todos" ${_clientesFiltro.origem === 'todos' ? 'selected' : ''}>Todas as carteiras</option>
@@ -1729,7 +1824,8 @@ function renderClientes() {
         case 'aberto': return v > 0;
         case 'atrasado': return atrasados.has(c.id);
         case 'emdia': return v === 0;
-        case 'recorrente': return !!c.recorrente;
+        case 'recorrente': return recorrenteAtivo(c);
+        case 'suspenso': return clienteSuspenso(c);
         default: return true;
       }
     });
@@ -1752,7 +1848,7 @@ function renderClientes() {
               <div class="ledger-sub">${contato}</div>
             </div>
             <div class="client-status">
-              ${c.recorrente ? `<span class="stamp-badge stamp-pausado">🔁 dia ${diaVencimentoValido(c.diaVencimento)}</span>` : ''}
+              ${clienteSuspenso(c) ? `<span class="stamp-badge stamp-pausado">⏸ Suspenso</span>` : c.recorrente ? `<span class="stamp-badge stamp-pausado">🔁 dia ${diaVencimentoValido(c.diaVencimento)}</span>` : ''}
               ${v > 0
                 ? `<span class="stamp-badge ${atrasados.has(c.id) ? 'stamp-atrasado' : 'stamp-pendente'}">${formatCurrency(v)} em aberto</span>`
                 : `<span class="stamp-badge stamp-pago">Em dia</span>`}
@@ -2147,9 +2243,12 @@ function renderClienteDetalhe(clientId) {
         ${client.pastaDocumentos ? `<a class="btn btn-ghost btn-sm" href="${escapeHtml(client.pastaDocumentos)}" target="_blank" rel="noopener">📁 Pasta de documentos</a>` : ''}
         ${client.dataNascimento ? `<button class="btn btn-whatsapp btn-sm" id="btnFelicitar">🎉 Enviar felicitações</button>` : ''}
         <button class="btn btn-ghost btn-sm" id="btnEditarNoDetalhe">Editar dados</button>
+        <button class="btn ${clienteSuspenso(client) ? 'btn-primary' : 'btn-ghost'} btn-sm" id="btnSuspensao">${clienteSuspenso(client) ? '▶ Reativar cliente' : '⏸ Suspender cliente'}</button>
         <button class="btn btn-primary btn-sm" id="btnNovaReuniaoDetalhe">+ Reunião</button>
       </div>
     </div>
+
+    ${clienteSuspenso(client) ? `<div class="stat-card" style="margin:0 0 22px;"><span class="stamp-badge stamp-pausado">⏸ Suspenso desde ${formatDateBR(suspensaoAtual(client).inicio)}</span><div class="view-desc" style="margin-top:6px;">${suspensaoAtual(client).motivo ? escapeHtml(suspensaoAtual(client).motivo) + ' · ' : ''}Nenhuma mensalidade nova é lançada. Use "Reativar cliente" quando ele voltar.</div></div>` : ''}
 
     ${client.obs ? `<p class="view-desc" style="margin:-14px 0 22px;">${escapeHtml(client.obs)}</p>` : ''}
 
@@ -2248,6 +2347,7 @@ function renderClienteDetalhe(clientId) {
 
   qs('#btnVoltarClientes').onclick = () => navigate('clientes');
   qs('#btnEditarNoDetalhe').onclick = () => openClientModal(client.id, () => renderClienteDetalhe(client.id));
+  qs('#btnSuspensao').onclick = () => openSuspensaoModal(client.id, () => renderClienteDetalhe(client.id));
   const btnFelicitar = qs('#btnFelicitar');
   if (btnFelicitar) btnFelicitar.onclick = () => openSendWhatsappModal(`Enviar felicitações — ${client.nome}`, client, buildBirthdayMessage(client));
   qs('#btnNovoProjeto').onclick = () => openProjectModal(client.id);
@@ -2325,6 +2425,16 @@ function openProjectModal(clientId, projectId) {
 }
 
 // ---------- COBRANÇAS ----------
+function abasCobranca(ativa) {
+  return `<div class="portfolio-switch" aria-label="Tipo de cobrança">
+    <button type="button" data-aba-cob="cobrancas" class="${ativa === 'cobrancas' ? 'active' : ''}">Todas as cobranças</button>
+    <button type="button" data-aba-cob="recorrencias" class="${ativa === 'recorrencias' ? 'active' : ''}">🔁 Mensalidades (${getClients().filter(recorrenteAtivo).length})</button>
+  </div>`;
+}
+function bindAbasCobranca() {
+  qsa('[data-aba-cob]').forEach(b => b.onclick = () => navigate(b.dataset.abaCob));
+}
+
 function renderCobrancas() {
   const charges = getCharges().sort((a, b) => a.vencimento.localeCompare(b.vencimento));
 
@@ -2335,17 +2445,19 @@ function renderCobrancas() {
         <div class="view-desc">Lance cobranças de clientes ou vendas avulsas (quem não é cliente fixo)</div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn btn-ghost" id="btnVerRecorrencias">🔁 Recorrências (${getClients().filter(c => c.recorrente).length})</button>
         <button class="btn btn-primary" id="btnNovaCobranca">+ Nova cobrança</button>
       </div>
     </div>
+    ${abasCobranca('cobrancas')}
+    ${blocoAvisosHoje()}
     ${charges.length === 0 ? emptyState('Nenhuma cobrança lançada', 'Clique em "Nova cobrança" para começar.') :
       renderChargesComPagas(charges, { compact: false })}
   `;
 
   qs('#btnNovaCobranca').onclick = () => openChargeModal();
-  qs('#btnVerRecorrencias').onclick = () => navigate('recorrencias');
+  bindAbasCobranca();
   bindChargeActions();
+  bindAvisosHoje();
 }
 
 // Separa as cobranças: em aberto ficam à vista; as pagas "descem" pra uma
@@ -2990,7 +3102,7 @@ function renderRecorrencias() {
   if (!['todos', 'atrasadas', 'pendentes', 'pagas', 'sem', 'falta', 'bloqueados'].includes(_recFiltro.filtro)) _recFiltro.filtro = 'todos';
   const mes = _recFiltro.mes;
   if (!['todos', 'pessoal', 'orvyn'].includes(_recFiltro.carteira)) _recFiltro.carteira = 'todos';
-  const recorrentes = getClients().filter(c => c.recorrente && (
+  const recorrentes = getClients().filter(c => recorrenteAtivo(c) && (
     _recFiltro.carteira === 'todos' ||
     (_recFiltro.carteira === 'orvyn' ? c.origem === 'orvyn' : c.origem !== 'orvyn')
   ));
@@ -2999,8 +3111,8 @@ function renderRecorrencias() {
   const cabecalho = `
     <div class="view-header">
       <div>
-        <div class="view-title">Recorrências</div>
-        <div class="view-desc">Mensalidades automáticas: veja quem já pagou e quem ainda falta, mês a mês</div>
+        <div class="view-title">Cobranças</div>
+        <div class="view-desc">Mensalidades automáticas: quem já pagou e quem ainda falta, mês a mês</div>
       </div>
       <div class="rec-mes-nav">
         <button class="btn btn-ghost btn-sm" id="recMesPrev" title="Mês anterior" aria-label="Mês anterior">‹</button>
@@ -3009,6 +3121,7 @@ function renderRecorrencias() {
         <button class="btn btn-primary" id="btnNovaCobrancaRec">+ Nova cobrança</button>
       </div>
     </div>
+    ${abasCobranca('recorrencias')}
     <div class="portfolio-switch rec-carteira-switch" aria-label="Carteira de recorrências">
         <button type="button" data-rec-carteira="todos" class="${_recFiltro.carteira === 'todos' ? 'active' : ''}">Todas</button>
         <button type="button" data-rec-carteira="pessoal" class="${_recFiltro.carteira === 'pessoal' ? 'active' : ''}">Pessoal</button>
@@ -3017,7 +3130,8 @@ function renderRecorrencias() {
 
   if (recorrentes.length === 0) {
     const carteiraVazia = _recFiltro.carteira === 'orvyn' ? ' da ORVYN' : _recFiltro.carteira === 'pessoal' ? ' pessoal' : '';
-    qs('#main').innerHTML = cabecalho + emptyState(`Nenhum cliente recorrente${carteiraVazia}`, 'Edite um cliente dessa carteira e marque "Lançar a mensalidade automaticamente todo mês" (com o valor do plano) para ele aparecer aqui.');
+    qs('#main').innerHTML = cabecalho + emptyState(`Nenhum cliente recorrente${carteiraVazia}`, 'Edite um cliente dessa carteira e marque "Lançar a mensalidade automaticamente todo mês" (com o valor do plano) para ele aparecer aqui.') + blocoSuspensosRec();
+    bindSuspensosRec();
     wireTopo();
     return;
   }
@@ -3103,9 +3217,12 @@ function renderRecorrencias() {
       ${nBloq ? `<button type="button" class="rec-chip" data-rec-f="bloqueados">🔒 Sistema bloqueado (${nBloq})</button>` : ''}
     </div>
     <div id="recLista"></div>
+    ${blocoSuspensosRec()}
   `;
+  bindSuspensosRec();
 
   function wireTopo() {
+    bindAbasCobranca();
     qs('#recMes').onchange = (e) => { _recFiltro.mes = e.target.value || mesHoje; renderRecorrencias(); };
     qs('#recMesPrev').onclick = () => { _recFiltro.mes = mesAnteriorISO(mes); renderRecorrencias(); };
     qs('#recMesNext').onclick = () => { _recFiltro.mes = proximoMesISO(mes); renderRecorrencias(); };
@@ -3158,15 +3275,10 @@ function renderRecorrencias() {
           <button class="btn btn-ghost btn-sm" data-dados-charge="${cob.id}">Anexar ${rotuloFalta}</button>
         </div>` : ''}
         <div class="rec-meta">
-          <span><em>Carteira</em> <select class="input rec-wallet-select" data-rec-wallet-client="${escapeHtml(c.id)}" aria-label="Carteira de ${escapeHtml(c.nome)}">
-            <option value="pessoal" ${(c.origem || 'pessoal') !== 'orvyn' ? 'selected' : ''}>Pessoal</option>
-            <option value="orvyn" ${c.origem === 'orvyn' ? 'selected' : ''}>ORVYN Studio</option>
-          </select></span>
           <span><em>Plano</em> ${escapeHtml(c.plano || '—')}</span>
           <span><em>Vencimento</em> todo dia ${diaVencimentoValido(c.diaVencimento)}</span>
           <span><em>Paga via</em> ${forma}</span>
         </div>
-        <div class="rec-hist"><span class="rec-hist-tit">Últimos 6 meses</span>${hist}</div>
         <div class="rec-acoes">
           ${aberta && temTel ? `<button class="btn btn-whatsapp btn-sm" data-send-charge="${cob.id}">${cob.enviadaEm ? '✓ Cobrança enviada · reenviar' : 'Enviar cobrança'}</button>` : ''}
           ${aberta ? `<button class="btn btn-primary btn-sm" data-pay-charge="${cob.id}">Marcar como pago</button>` : ''}
@@ -3177,7 +3289,7 @@ function renderRecorrencias() {
           <span class="rec-acoes-sec">
             <button class="btn btn-ghost btn-sm" data-view-client="${c.id}">Ver cliente</button>
             <button class="btn btn-ghost btn-sm" data-edit-rec="${c.id}">Editar</button>
-            <button class="btn btn-ghost btn-sm" data-pausar-rec="${c.id}">Pausar</button>
+            <button class="btn btn-ghost btn-sm" data-pausar-rec="${c.id}" title="Suspende o cliente: para de lançar mensalidade e guarda o histórico">⏸ Suspender</button>
           </span>
         </div>
       </div>`;
@@ -3214,12 +3326,7 @@ function renderRecorrencias() {
     qsa('[data-rec-pago-manual]').forEach(b => b.onclick = () => openRecPagoManualModal(b.dataset.recPagoManual, mes));
     qsa('[data-view-client]').forEach(b => b.onclick = () => renderClienteDetalhe(b.dataset.viewClient));
     qsa('[data-edit-rec]').forEach(b => b.onclick = () => openClientModal(b.dataset.editRec, () => renderRecorrencias()));
-    qsa('[data-pausar-rec]').forEach(b => b.onclick = () => {
-      const c = clientById(b.dataset.pausarRec);
-      if (!c || !confirm(`Pausar o lançamento automático da mensalidade de ${c.nome}? As cobranças já lançadas continuam. Pra voltar, é só marcar de novo na edição do cliente.`)) return;
-      saveClients(getClients().map(x => x.id === c.id ? { ...x, recorrente: false } : x));
-      renderRecorrencias();
-    });
+    qsa('[data-pausar-rec]').forEach(b => b.onclick = () => openSuspensaoModal(b.dataset.pausarRec, () => renderRecorrencias()));
     qsa('[data-rec-wallet-client]').forEach(select => select.onchange = () => {
       const id = select.dataset.recWalletClient;
       const origem = select.value === 'orvyn' ? 'orvyn' : 'pessoal';
@@ -3311,7 +3418,7 @@ function cancelarIsencaoProgramada(clientId, progId) {
 
 function openIsencaoProgramadaModal(pre) {
   pre = pre || {};
-  const recs = getClients().filter(c => c.recorrente).sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
+  const recs = getClients().filter(recorrenteAtivo).sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
   if (!recs.length) { alert('Nenhum cliente com mensalidade automática. Edite um cliente e marque "Lançar a mensalidade automaticamente todo mês".'); return; }
   const mesPadrao = pre.mes || proximoMesISO(todayISO().slice(0, 7));
   const nomes = getClients().map(c => c.nome);
@@ -4174,7 +4281,7 @@ function openSendWhatsappModal(title, client, defaultMsg, onSent, opts) {
 function renderServicos() {
   const servicos = getServicos();
   const planos = getMensalidades();
-  const recorrentes = getClients().filter(c => c.recorrente);
+  const recorrentes = getClients().filter(recorrenteAtivo);
   const receitaMensal = recorrentes.reduce((sum, c) => sum + (Number(c.valorPlano) || 0), 0);
   const orcAbertos = getOrcamentos().filter(o => ['nao_enviado', 'enviado', 'aguardando_retorno'].includes(o.status || 'nao_enviado')).length;
 
@@ -4805,7 +4912,7 @@ function openOrcamentoSimplesModal(editingId) {
 // ---------- MENSALIDADES (planos de suporte) ----------
 function renderBlocosRecorrenciaEIndicacao() {
   const clients = getClients();
-  const recorrentes = clients.filter(c => c.recorrente);
+  const recorrentes = clients.filter(recorrenteAtivo);
   const mesHoje = todayISO().slice(0, 7);
   const totalMensal = recorrentes.reduce((sum, c) => sum + (Number(c.valorPlano) || 0), 0);
 
@@ -4831,7 +4938,7 @@ function renderBlocosRecorrenciaEIndicacao() {
             <div class="ledger-value">${formatCurrency(c.valorPlano)}</div>
             <div class="ledger-actions">
               <button class="btn btn-ghost btn-sm" data-view-client="${c.id}">Ver</button>
-              <button class="btn btn-ghost btn-sm" data-pausar-recorrencia="${c.id}">Pausar</button>
+              <button class="btn btn-ghost btn-sm" data-pausar-recorrencia="${c.id}">⏸ Suspender</button>
             </div>
           </div>`;
         }).join('')}
@@ -4921,12 +5028,7 @@ function renderTabMensalidades() {
   if (btnNovaMensalidade) btnNovaMensalidade.onclick = () => openMensalidadeModal();
   qsa('[data-go-indicacoes]').forEach(b => b.onclick = () => navigate('indicacoes'));
   qsa('[data-view-client]').forEach(b => b.onclick = () => renderClienteDetalhe(b.dataset.viewClient));
-  qsa('[data-pausar-recorrencia]').forEach(b => b.onclick = () => {
-    const c = clientById(b.dataset.pausarRecorrencia);
-    if (!c || !confirm(`Pausar o lançamento automático da mensalidade de ${c.nome}? As cobranças já lançadas continuam. Pra voltar, é só marcar de novo na edição do cliente.`)) return;
-    saveClients(getClients().map(x => x.id === c.id ? { ...x, recorrente: false } : x));
-    renderMensalidades();
-  });
+  qsa('[data-pausar-recorrencia]').forEach(b => b.onclick = () => openSuspensaoModal(b.dataset.pausarRecorrencia, () => renderMensalidades()));
   const btnSyncMensalidades = qs('#btnSyncMensalidades');
   if (btnSyncMensalidades) btnSyncMensalidades.onclick = () => sincronizarMensalidadesSugeridas();
   qsa('[data-add-mensalidade-sugerida]').forEach(b => b.onclick = () => {
@@ -5668,7 +5770,7 @@ function ticketInterpretarResumo(texto) {
   });
   const corpo = livres.join('\n');
   const tudo = original;
-  const t = ' ' + semAcento(tudo).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const t = ' ' + semAcento(tkNormalizarTexto(tudo)).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ') + ' '; // abreviações ("add", "n funciona") já por extenso
 
   // 2) cliente: rótulo ou melhor correspondência de nome na lista
   const STOP = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'ltda', 'me', 'epp', 'eireli', 'the', 'cia', 'sa', 'loja', 'casa', 'studio']);
@@ -5692,7 +5794,8 @@ function ticketInterpretarResumo(texto) {
   else res.avisos.push('Não achei o cliente no texto — escolha manualmente.');
 
   // 3) tipo
-  const conta = (lista) => lista.reduce((n, w) => n + (t.includes(' ' + w.trim() + ' ') ? 1 : 0), 0); // palavra inteira, sem pegar pedaços
+  const achadas = (lista) => lista.filter(w => t.includes(' ' + w.trim() + ' ')).map(w => w.trim()); // palavra inteira, sem pegar pedaços
+  const conta = (lista) => achadas(lista).length;
   const tiposValidos = Object.keys(TICKET_TIPOS);
   const tipoRot = rot.tipo ? tiposValidos.find(k => semAcento(rot.tipo).startsWith(semAcento(TICKET_TIPOS_TEXTO[k]).slice(0, 4))) : null;
   if (tipoRot) res.tipo = tipoRot;
@@ -5701,39 +5804,166 @@ function ticketInterpretarResumo(texto) {
     const max = Math.max(sc.bug, sc.melhoria, sc.manutencao);
     res.tipo = max === 0 ? 'manutencao' : (sc.bug === max ? 'bug' : sc.melhoria === max ? 'melhoria' : 'manutencao');
     if (max === 0) res.avisos.push('Não ficou claro o tipo — deixei como Manutenção, confira.');
+    else res.motivoTipo = 'texto fala em "' + achadas(TK_PALAVRAS_TIPO[res.tipo]).slice(0, 2).join('", "') + '"';
   }
 
   // 4) prioridade (negações como "sem pressa" / "não é urgente" vêm antes)
   const prioRot = rot.prioridade ? Object.keys(TICKET_PRIORIDADES).find(k => semAcento(rot.prioridade).startsWith(semAcento(TICKET_PRIORIDADES[k]).slice(0, 4))) : null;
-  if (prioRot) res.prioridade = prioRot;
-  else if (conta(TK_PALAVRAS_PRIORIDADE.baixa) > 0) res.prioridade = 'baixa';
-  else if (conta(TK_PALAVRAS_PRIORIDADE.urgente) > 0) res.prioridade = 'urgente';
-  else if (conta(TK_PALAVRAS_PRIORIDADE.alta) > 0) res.prioridade = 'alta';
-  else res.prioridade = res.tipo === 'bug' ? 'alta' : 'media';
+  const motivoPrio = (k) => { res.prioridade = k; res.motivoPrioridade = 'texto fala em "' + achadas(TK_PALAVRAS_PRIORIDADE[k])[0] + '"'; };
+  if (prioRot) { res.prioridade = prioRot; res.motivoPrioridade = 'informada no texto'; }
+  else if (conta(TK_PALAVRAS_PRIORIDADE.baixa) > 0) motivoPrio('baixa');
+  else if (conta(TK_PALAVRAS_PRIORIDADE.urgente) > 0) motivoPrio('urgente');
+  else if (conta(TK_PALAVRAS_PRIORIDADE.alta) > 0) motivoPrio('alta');
+  else { res.prioridade = res.tipo === 'bug' ? 'alta' : 'media'; res.motivoPrioridade = res.tipo === 'bug' ? 'padrão para bug' : 'padrão'; }
 
-  // 5) assunto e descrição
-  if (rot.titulo) res.titulo = rot.titulo;
-  else {
-    let frase = (corpo || tudo).split(/[\n.!?]/)[0].trim();
-    const limpa = frase.replace(/^(oi|ola|olá|bom dia|boa tarde|boa noite)[,!\s]*/i, '')
-      .replace(/^((o|a)\s+)?(cliente\s+)?[^,]{0,40}?\s+(falou|disse|pediu|avisou|mandou|informou|relatou|reclamou)\s+(que|pra|para)\s+/i, '')
-      .replace(/^((o|a)\s+)?(cliente\s+)?[^,]{0,40}?\s+(quer|precisa|gostaria de|deseja)\s+(de\s+|que\s+)?/i, '')
-      .replace(/[,;]?\s*(e|é|tá|ta|esta|está)?\s*(muito\s+)?(urgente|urgência|urgencia)\b[,.!]*/gi, '')
-      .replace(/[,;]?\s*(sem pressa|quando puder|quando der)\b[,.!]*/gi, '')
-      .replace(/\s{2,}/g, ' ').replace(/[,;\s]+$/, '').trim();
-    frase = limpa.length >= 8 ? limpa : frase;
-    if (frase.length > 80) frase = frase.slice(0, 80).replace(/\s+\S*$/, '') + '…';
-    res.titulo = frase ? frase.charAt(0).toUpperCase() + frase.slice(1) : '';
-  }
-  res.descricao = rot.descricao || corpo || (Object.keys(rot).length ? '' : tudo);
+  // 5) assunto e descrição — redigidos (sem nome do cliente, sem "falou que", sem "tá urgente", abreviações escritas por extenso)
+  const cliRes = res.clienteId ? getClients().find(c => c.id === res.clienteId) : null;
+  const textoBase = (rot.descricao || corpo || (Object.keys(rot).length ? '' : tudo)).replace(/https?:\/\/\S+/g, ' ').trim();
+  const frases = tkFrasesLimpas(textoBase, cliRes);
+  res.titulo = rot.titulo ? tkAjustarTitulo(tkNormalizarTexto(rot.titulo)) : tkAjustarTitulo(frases[0] || '');
+  res.onde = tkDetectarOnde(tkNormalizarTexto(tudo));
+  res.descricao = tkMontarDescricao(frases, res.tipo, res.onde);
 
-  // 6) campos técnicos (só os que dá pra deduzir com segurança)
+  // 6) documentação técnica: o que veio com rótulo é usado como está; o resto é sugerido conforme o tipo
   ['docCausa', 'docObservacoes', 'resumoTecnico', 'responsavelTecnico', 'responsavelDev'].forEach(k => { if (rot[k]) res[k] = rot[k]; });
-  const arquivos = rot.docArquivos || Array.from(new Set(tudo.match(/[\w./-]+\.(?:js|css|html|php|py|json|jsx|tsx|ts|vue|md)\b/gi) || [])).join(', ');
+  const arquivos = rot.docArquivos || tkExtrairArquivos(tudo);
   if (arquivos) res.docArquivos = arquivos;
   const link = rot.merge || (tudo.match(/https?:\/\/(?:www\.)?(?:github|gitlab|bitbucket)\.com\/\S+/i) || [])[0];
-  if (link) { res.merge = link; if (res.descricao === link) res.descricao = ''; }
+  if (link) res.merge = link;
+  const sug = tkDocsSugeridos({ tipo: res.tipo, titulo: res.titulo, frases, onde: res.onde });
+  if (!res.docCausa) res.docCausa = sug.docCausa;
+  if (!res.docObservacoes) res.docObservacoes = sug.docObservacoes;
+  res.motivoTipo = tipoRot ? 'informado no texto' : res.motivoTipo;
   return res;
+}
+
+// ---------- redação automática do ticket ----------
+// Abreviações e gírias comuns de WhatsApp → escrita por extenso (só palavra inteira).
+const TK_ABREVIACOES = [
+  ['tá', 'está'], ['ta', 'está'], ['tô', 'estou'], ['tb', 'também'], ['tbm', 'também'], ['vc', 'você'], ['vcs', 'vocês'],
+  ['q', 'que'], ['pq', 'porque'], ['pra', 'para'], ['pro', 'para o'], ['pros', 'para os'], ['n', 'não'], ['nao', 'não'], ['ñ', 'não'],
+  ['msm', 'mesmo'], ['td', 'tudo'], ['tds', 'todos'], ['hj', 'hoje'], ['qdo', 'quando'], ['qnd', 'quando'], ['cel', 'celular'],
+  ['msg', 'mensagem'], ['add', 'adicionar'], ['pc', 'computador'], ['vlw', ''], ['obg', ''], ['pfv', ''], ['pf', ''], ['por favor', ''], ['né', ''],
+  ['tipo assim', ''], ['sabe', '']
+];
+const TK_LOCAIS = [
+  ['celular', 'celular'], ['iphone', 'iPhone'], ['android', 'Android'], ['tablet', 'tablet'], ['computador', 'computador'],
+  ['notebook', 'computador'], ['pc', 'computador'], ['aplicativo', 'aplicativo'], ['app', 'aplicativo'], ['site', 'site'],
+  ['loja virtual', 'loja virtual'], ['checkout', 'checkout'], ['carrinho', 'carrinho'], ['painel', 'painel administrativo'],
+  ['instagram', 'Instagram'], ['whatsapp', 'WhatsApp'], ['email', 'e-mail'], ['e mail', 'e-mail'], ['google', 'Google']
+];
+const TK_CONECTORES = new Set(['da', 'de', 'do', 'das', 'dos', 'na', 'no', 'nas', 'nos', 'a', 'o', 'e', 'que', 'com', 'para', 'em', 'um', 'uma', 'os', 'as', 'cliente', 'loja', 'casa', 'studio', 'empresa']);
+
+function tkTrocarPalavra(s, de, para) {
+  const esc = de.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return s.replace(new RegExp(`(^|[^\\p{L}\\d])${esc}(?=$|[^\\p{L}\\d])`, 'giu'), (m, ini) => ini + para);
+}
+function tkNormalizarTexto(s) {
+  let r = ' ' + String(s || '') + ' ';
+  TK_ABREVIACOES.forEach(([de, para]) => { r = tkTrocarPalavra(r, de, para); });
+  return r.replace(/\b(k{3,}|rs+|ha(ha)+)\b/gi, '').replace(/\s+([,.!?])/g, '$1').replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ').trim();
+}
+function tkCapitalizar(s) { s = String(s || '').trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+
+// Limpa uma frase: tira saudação, "Fulano falou que", nome do cliente, urgência e conectores soltos.
+function tkLimparFrase(frase, cliente) {
+  let s = tkNormalizarTexto(frase);
+  for (let i = 0; i < 2; i++) s = s.replace(/^(oi|olá|ola|bom dia|boa tarde|boa noite|e aí|tudo bem|tudo bom)[,!.\s]*/i, '');
+  const prefixo = String.raw`^((o|a)\s+)?(cliente\s+)?(?:\S+\s+){0,6}?`;
+  s = s.replace(new RegExp(prefixo + String.raw`(falou|disse|avisou|informou|relatou|reclamou|comentou|explicou|mandou mensagem dizendo|mandou dizendo|está dizendo|esta dizendo)\s+(que|de)\s+`, 'i'), '')
+    .replace(new RegExp(prefixo + String.raw`(pediu|pede|solicitou|está pedindo|esta pedindo)\s+(para|que|de)?\s*`, 'i'), '')
+    .replace(new RegExp(prefixo + String.raw`(quer|queria|precisa|precisaria|gostaria|deseja)\s+(de\s+|que\s+)?`, 'i'), '');
+  s = s.replace(/[,;]?\s*(e|é|está|esta)?\s*(muito\s+|bem\s+)?(urgente|urgência|urgencia)\b[,.!]*/gi, '')
+    .replace(/[,;]?\s*(com urgência|o mais rápido possível|o quanto antes|assim que possível|assim que der|para ontem|sem pressa|quando puder|quando der|com calma)\b[,.!]*/gi, '');
+  if (cliente) {
+    const STOPN = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'ltda', 'me', 'epp', 'eireli', 'cia', 'sa']);
+    const tokens = new Set(semAcento(cliente.nome).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !STOPN.has(w)));
+    const saida = [];
+    let removeu = false;
+    s.split(/\s+/).forEach(w => {
+      const base = semAcento(w).replace(/[^a-z0-9]/g, '');
+      if (tokens.has(base) || (removeu && ['ltda', 'me', 'epp', 'eireli', 'sa'].includes(base))) {
+        while (saida.length && TK_CONECTORES.has(semAcento(saida[saida.length - 1]).replace(/[^a-z]/g, ''))) saida.pop();
+        if (/[,.!?]$/.test(w) && saida.length) saida[saida.length - 1] += w.slice(-1);
+        removeu = true;
+      } else { saida.push(w); removeu = false; }
+    });
+    s = saida.join(' ');
+  }
+  return s.replace(/^[\s,;:.\-–]+/, '')
+    .replace(/^(e|aí|ai|então|entao|que|daí|dai)\s+/i, '')
+    .replace(/[,\s]+(obrigad[oa]|valeu|grat[oa]|abraços?|att)[!.]*$/i, '')
+    .replace(/\s{2,}/g, ' ').replace(/[\s,;:\-–]+$/, '').trim();
+}
+// Quebra o relato em frases já limpas (descarta saudações e "obrigado").
+function tkFrasesLimpas(texto, cliente) {
+  return String(texto || '').split(/\n+|(?<=[.!?])\s+/)
+    .map(f => tkLimparFrase(f.replace(/[.!?]+$/, ''), cliente))
+    .filter(f => f.length >= 4 && !/^(obrigad[oa]|valeu|abraço|att|atenciosamente|grato|grata)\b/i.test(f))
+    .map(tkCapitalizar);
+}
+// Título curto e direto: sem artigo no começo, até ~70 caracteres, cortado em lugar que faz sentido (sem "…").
+function tkAjustarTitulo(frase) {
+  let s = String(frase || '').replace(/^(o|a|os|as|um|uma)\s+/i, '').trim();
+  if (s.length > 60) {
+    const corte = s.search(/,\s|\s(porque|pois|já que|mas|só que|e também|então)\s/i);
+    if (corte >= 15) s = s.slice(0, corte);
+  }
+  if (s.length > 70) s = s.slice(0, 71).replace(/\s+\S*$/, '');
+  for (let i = 0; i < 3; i++) s = s.replace(/[\s,;:]+(de|da|do|e|que|no|na|com|para|em|o|a|os|as|um|uma|mas|porque)$/i, '').replace(/[\s,;:.]+$/, '');
+  return tkCapitalizar(s);
+}
+function tkDetectarOnde(texto) {
+  const t = ' ' + semAcento(texto).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  return Array.from(new Set(TK_LOCAIS.filter(([w]) => t.includes(' ' + w + ' ')).map(([, rot]) => rot)));
+}
+function tkExtrairArquivos(texto) {
+  return Array.from(new Set(String(texto || '').match(/[\w./-]+\.(?:js|css|html|php|py|json|jsx|tsx|ts|vue|md|sql)\b/gi) || [])).join(', ');
+}
+function tkListaTexto(itens) { return itens.length <= 1 ? (itens[0] || '') : itens.slice(0, -1).join(', ') + ' e ' + itens[itens.length - 1]; }
+// Descrição (vai também no PDF da melhoria): o relato reescrito + onde acontece, em linguagem simples.
+function tkMontarDescricao(frases, tipo, onde) {
+  if (!frases.length) return '';
+  return frases.map(f => /[.!?]$/.test(f) ? f : f + '.').join(' ');
+}
+// Documentação interna sugerida conforme o tipo — nada é inventado: a causa fica marcada como "a confirmar".
+const TK_CAUSA_PENDENTE = 'Causa ainda não confirmada — atualizar após a análise.';
+function tkDocsSugeridos({ tipo, titulo, frases, onde }) {
+  const extra = (frases || []).slice(1).map(f => /[.!?]$/.test(f) ? f : f + '.').join(' ');
+  const ondeTxt = onde && onde.length ? tkListaTexto(onde) : '';
+  const tit = String(titulo || '').replace(/[.!?]+$/, '');
+  if (tipo === 'bug') return {
+    docCausa: `Sintoma relatado pelo cliente: ${tit}.${extra ? ' Detalhes: ' + extra : ''}\n${TK_CAUSA_PENDENTE}`,
+    docObservacoes: `Depois de corrigir, testar ${ondeTxt ? 'em: ' + ondeTxt + ' —' : 'no mesmo cenário relatado'} e conferir as outras telas que usam o mesmo recurso, para o problema não voltar.`
+  };
+  if (tipo === 'melhoria') return {
+    docCausa: `Pedido de melhoria do cliente: ${tit}.${extra ? ' Contexto: ' + extra : ''}`,
+    docObservacoes: 'Validar com o cliente antes de publicar e descrever o ajuste no texto "Ajustes realizados" (vai no PDF do relatório).'
+  };
+  return {
+    docCausa: `Manutenção solicitada pelo cliente: ${tit}.${extra ? ' Detalhes: ' + extra : ''}`,
+    docObservacoes: `Fazer backup antes de alterar e conferir${ondeTxt ? ' (' + ondeTxt + ')' : ' o site'} funcionando normalmente depois da mudança.`
+  };
+}
+// Na edição/conclusão: completa só os campos de documentação que estão vazios, com base no que já foi preenchido.
+function ticketCompletarDocumentacaoNoForm() {
+  const v = id => (qs(id) ? qs(id).value.trim() : '');
+  const tipo = v('#tkTipo'), titulo = v('#tkTitulo'), descricao = v('#tkDescricao'), feito = v('#tkResumo');
+  const frases = tkFrasesLimpas(descricao, null);
+  const onde = tkDetectarOnde(titulo + ' ' + descricao);
+  const sug = tkDocsSugeridos({ tipo, titulo, frases, onde });
+  const preenchidos = [], avisos = [];
+  const set = (id, val, nome) => { if (qs(id) && !v(id) && val) { qs(id).value = val; preenchidos.push(nome); } };
+  set('#tkDocCausa', sug.docCausa, 'causa');
+  set('#tkDocArquivos', tkExtrairArquivos([feito, v('#tkMerge'), descricao].join(' ')), 'arquivos');
+  set('#tkDocObs', sug.docObservacoes, 'cuidados');
+  // texto do PDF do cliente: o detalhe técnico só entra se não tiver nome de arquivo/link (isso é interno)
+  const feitoCliente = feito && !tkExtrairArquivos(feito) && !/https?:\/\//i.test(feito) ? ' ' + tkCapitalizar(tkNormalizarTexto(feito)).replace(/([^.!?])$/, '$1.') : '';
+  if (tipo === 'melhoria' && feito) set('#tkResumoCliente', `Realizamos o ajuste solicitado: ${titulo.replace(/[.!?]+$/, '')}.${feitoCliente}`, 'texto para o cliente');
+  if (v('#tkDocCausa').includes(TK_CAUSA_PENDENTE)) avisos.push('a causa ainda está como "não confirmada" — escreva a causa real');
+  if (!feito) avisos.push('"O que foi feito" está vazio');
+  if (!v('#tkDocArquivos')) avisos.push('informe os arquivos/módulos alterados');
+  return { preenchidos, avisos };
 }
 
 function ticketAplicarResumoNoForm(r) {
@@ -5777,7 +6007,7 @@ function openTicketModal(id, opts) {
       ${editing ? '' : `
       <div class="field" style="background:var(--paper-2, rgba(5,89,245,.06)); border:1px dashed var(--line, #9bb); border-radius:8px; padding:12px;">
         <label class="field-label">⚡ Resumo rápido (opcional) — escreva do seu jeito que eu preencho o formulário</label>
-        <textarea class="input" id="tkResumoRapido" style="min-height:70px; font-family:inherit; font-size:14px;" placeholder="Ex.: A Maria da Padaria Sol falou que o botão de pagar não funciona no celular, tá urgente"></textarea>
+        <textarea class="input" id="tkResumoRapido" style="min-height:70px; font-family:inherit; font-size:14px;" placeholder="Ex.: A Maria da Padaria Sol falou que o botão de pagar não funciona no celular, tá urgente  (Ctrl+Enter preenche)"></textarea>
         <div style="display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap;">
           <button type="button" class="btn btn-ghost btn-sm" id="btnPreencherResumo">Preencher automaticamente</button>
           <span class="view-desc" id="tkResumoRapidoMsg" style="margin:0;"></span>
@@ -5864,7 +6094,11 @@ function openTicketModal(id, opts) {
         <label class="field-label">Ajustes realizados — texto para o cliente (vai no PDF da melhoria; obrigatório para concluir)</label>
         <textarea class="input" id="tkResumoCliente" style="min-height:80px; font-family:inherit; font-size:14px;" placeholder="Explique em linguagem simples o que mudou, para o cliente ter ciência.">${editing ? escapeHtml(editing.resumoCliente || '') : ''}</textarea>
       </div>
-      <div class="section-title" style="margin:6px 0 10px; font-size:15px;">Documentação técnica (interna — fica na aba Documentação)</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin:6px 0 10px;">
+        <div class="section-title" style="margin:0; font-size:15px;">Documentação técnica (interna — fica na aba Documentação)</div>
+        ${editing ? `<button type="button" class="btn btn-ghost btn-sm" id="btnCompletarDoc" title="Preenche só os campos de documentação que estão vazios, com base no assunto, descrição e no que foi feito">✨ Completar documentação</button>` : ''}
+      </div>
+      ${editing ? `<div class="view-desc" id="tkCompletarMsg" style="margin:-4px 0 10px;"></div>` : ''}
       <div class="field">
         <label class="field-label">Causa / contexto do problema</label>
         <textarea class="input" id="tkDocCausa" style="min-height:56px; font-family:inherit; font-size:14px;">${editing ? escapeHtml(editing.docCausa || '') : ''}</textarea>
@@ -5898,9 +6132,16 @@ function openTicketModal(id, opts) {
       const cli = r.clienteId ? getClients().find(c => c.id === r.clienteId) : null;
       const partes = [];
       if (cli) partes.push('cliente: ' + cli.nome);
-      partes.push('tipo: ' + TICKET_TIPOS_TEXTO[r.tipo]);
-      partes.push('prioridade: ' + TICKET_PRIORIDADES[r.prioridade]);
-      msg.textContent = 'Preenchido → ' + partes.join(' · ') + '. Confira os campos antes de abrir.' + (r.avisos.length ? ' ⚠️ ' + r.avisos.join(' ') : '');
+      partes.push('tipo: ' + TICKET_TIPOS_TEXTO[r.tipo] + (r.motivoTipo ? ` (${r.motivoTipo})` : ''));
+      partes.push('prioridade: ' + TICKET_PRIORIDADES[r.prioridade] + (r.motivoPrioridade ? ` (${r.motivoPrioridade})` : ''));
+      if (r.onde && r.onde.length) partes.push('onde: ' + tkListaTexto(r.onde));
+      msg.textContent = 'Preenchido → ' + partes.join(' · ') + '. Título, descrição e documentação foram redigidos — confira antes de abrir.' + (r.avisos.length ? ' ⚠️ ' + r.avisos.join(' ') : '');
+    };
+    qs('#tkResumoRapido').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); qs('#btnPreencherResumo').click(); } });
+  } else {
+    qs('#btnCompletarDoc').onclick = () => {
+      const { preenchidos, avisos } = ticketCompletarDocumentacaoNoForm();
+      qs('#tkCompletarMsg').textContent = (preenchidos.length ? 'Preenchido: ' + preenchidos.join(', ') + '.' : 'Nenhum campo vazio para completar.') + (avisos.length ? ' ⚠️ Falta: ' + avisos.join('; ') + '.' : ' ✓ Documentação completa.');
     };
   }
   qs('#ticketForm').onsubmit = (e) => {
@@ -6386,8 +6627,8 @@ function renderRepositorios() {
   qs('#main').innerHTML = `
     <div class="view-header">
       <div>
-        <div class="view-title">Repositórios</div>
-        <div class="view-desc">Acesse o repositório de cada cliente e controle o bloqueio quando o pagamento não for identificado</div>
+        <div class="view-title">🔒 Bloqueios e repositórios</div>
+        <div class="view-desc">Quem não teve o pagamento identificado aparece primeiro. Abra o repositório, bloqueie e registre aqui — o cliente não recebe aviso.</div>
       </div>
       <button class="btn btn-ghost" id="btnRepAddCli">+ Adicionar cliente à tela</button>
     </div>
@@ -6431,7 +6672,7 @@ function renderRepositorios() {
           info = `${escapeHtml(st.pend.descricao || 'Cobrança')} · venceu ${formatDateBR(st.pend.vencimento)} · ${formatCurrency(st.pend.valor)}`;
         } else if (st.chave === 'bloqueado') {
           badge = '<span class="stamp-badge stamp-atrasado">🔒 Bloqueado</span>';
-          info = `desde ${dataHoraBR(c.bloqueio.desde)} · pagamento ainda não identificado`;
+          info = `bloqueado desde ${dataHoraBR(c.bloqueio.desde)} · liberar só depois do pagamento`;
         } else if (st.chave === 'liberar') {
           badge = '<span class="stamp-badge stamp-pendente">🔒 Bloqueado — pago, liberar</span>';
           info = `bloqueado desde ${dataHoraBR(c.bloqueio.desde)} · pagamento identificado, liberar em até 48h`;
@@ -6453,7 +6694,7 @@ function renderRepositorios() {
               ${links}
               <button class="btn btn-ghost btn-sm" data-repos-edit="${c.id}">${repos.length ? 'Editar links' : '+ Repositório'}</button>
               ${st.bloqueado
-                ? `<button class="btn btn-ghost btn-sm" data-repo-avisar="${c.id}:bloqueio">📩 Avisar bloqueio</button><button class="btn btn-primary btn-sm" data-repo-liberar="${c.id}">Liberar</button>`
+                ? `<button class="btn btn-primary btn-sm" data-repo-liberar="${c.id}">Liberar</button>`
                 : `<button class="btn btn-danger btn-sm" data-repo-bloquear="${c.id}">Marcar bloqueado</button>`}
               ${!st.bloqueado && c.bloqueio && c.bloqueio.liberadoEm ? `<button class="btn btn-ghost btn-sm" data-repo-avisar="${c.id}:liberacao">📩 Avisar liberação</button>` : ''}
               <button class="btn btn-ghost btn-sm" data-repo-ocultar="${c.id}" title="Tira o cliente desta tela (não exclui o cliente)">Remover da tela</button>
@@ -6471,11 +6712,10 @@ function renderRepositorios() {
     });
     qsa('[data-repo-bloquear]').forEach(b => b.onclick = () => {
       const cli = clientById(b.dataset.repoBloquear);
-      if (!confirm(`Registrar o bloqueio de ${cli.nome}?\n\n(Faça o bloqueio no repositório e confirme aqui para ficar registrado.)`)) return;
-      saveClients(getClients().map(x => x.id === cli.id
-        ? { ...x, bloqueio: { ativo: true, desde: new Date().toISOString(), liberadoEm: null } } : x));
+      if (!confirm(`Registrar o bloqueio de ${cli.nome}?\n\n(Faça o bloqueio no repositório e confirme aqui para ficar registrado. O cliente não recebe mensagem.)`)) return;
+      registrarBloqueio(cli.id);
       pintar();
-      openAvisoSistemaWhatsappModal(cli.id, 'bloqueio');
+      atualizarBadgesMenu();
     });
     qsa('[data-repo-liberar]').forEach(b => b.onclick = () => {
       const cli = clientById(b.dataset.repoLiberar);
@@ -6484,6 +6724,7 @@ function renderRepositorios() {
       saveClients(getClients().map(x => x.id === cli.id
         ? { ...x, bloqueio: { ...(x.bloqueio || {}), ativo: false, liberadoEm: new Date().toISOString() } } : x));
       pintar();
+      atualizarBadgesMenu();
       openAvisoSistemaWhatsappModal(cli.id, 'liberacao');
     });
   }
@@ -6492,6 +6733,197 @@ function renderRepositorios() {
   qs('#repBusca').oninput = (e) => { _repoFiltro.busca = e.target.value; pintar(); };
   qs('#repFiltro').onchange = (e) => { _repoFiltro.filtro = e.target.value; pintar(); };
   pintar();
+}
+
+
+// ---------- ALERTA DAS 18h: PAGAMENTO NÃO IDENTIFICADO ----------
+// Não existe envio automático ao cliente. Quando passa das 18h (ou já venceu) e a
+// mensalidade de quem usa sistema continua em aberto, o app pergunta aqui, na tela:
+// "não identificamos o pagamento de fulano. Vamos bloquear?"
+function registrarBloqueio(clientId) {
+  saveClients(getClients().map(x => x.id === clientId
+    ? { ...x, bloqueio: { ativo: true, desde: new Date().toISOString(), liberadoEm: null } } : x));
+}
+
+const BLOQ_ADIAR_KEY = 'ca_bloq_adiado';
+function bloqAdiados() {
+  try { const o = JSON.parse(localStorage.getItem(BLOQ_ADIAR_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; }
+  catch (e) { return {}; }
+}
+function adiarBloqueio(clientId, minutos) {
+  const o = bloqAdiados();
+  o[clientId] = Date.now() + minutos * 60000;
+  try { localStorage.setItem(BLOQ_ADIAR_KEY, JSON.stringify(o)); } catch (e) {}
+}
+
+// Mensalidade em aberto, vencida (ou vencendo hoje e já passou das 18h).
+function mensalidadeNaoIdentificada(client) {
+  const hoje = hojeLocalISO();
+  const passou18 = new Date().getHours() >= 18;
+  return getCharges()
+    .filter(c => c.clientId === client.id && c.status !== 'pago' && !c.isenta && Number(c.valor) > 0 &&
+      cobrancaEhMensalidade(c) && c.vencimento && (c.vencimento < hoje || (c.vencimento === hoje && passou18)))
+    .sort((a, b) => a.vencimento.localeCompare(b.vencimento))[0] || null;
+}
+
+function clientesParaDecidirBloqueio() {
+  return getClients()
+    .filter(c => clienteUsaSistema(c) && !clienteSuspenso(c) && !(c.bloqueio && c.bloqueio.ativo))
+    .map(c => ({ c, pend: mensalidadeNaoIdentificada(c) }))
+    .filter(x => x.pend);
+}
+
+function verificarBloqueiosPendentes() {
+  const app = qs('#app');
+  if (!app || app.classList.contains('hidden')) return;
+  const root = qs('#modalRoot');
+  if (!root || root.innerHTML.trim()) return; // não atropela outro modal aberto
+  const agora = Date.now(), adiados = bloqAdiados();
+  const fila = clientesParaDecidirBloqueio().filter(x => !(adiados[x.c.id] > agora));
+  atualizarBadgesMenu();
+  if (!fila.length) return;
+
+  const { c, pend } = fila[0];
+  const meu = primeiroNome(getNomeSaudacao());
+  const repos = (c.repositorios || []).filter(r => r && r.url);
+  openModal(`
+    <div class="modal-title">🔒 Pagamento não identificado${fila.length > 1 ? ` · 1 de ${fila.length}` : ''}</div>
+    <p class="bloq-alerta-texto">Oi${meu ? ', <b>' + escapeHtml(meu) + '</b>' : ''}, não identificamos o pagamento de <b>${escapeHtml(c.nome)}</b>. Vamos bloquear?</p>
+    <div class="view-desc" style="margin-bottom:12px;">${escapeHtml(pend.descricao || 'Mensalidade')} · venceu ${formatDateBR(pend.vencimento)} · ${formatCurrency(pend.valor)}</div>
+    ${repos.length ? `<div class="bloq-alerta-links">${repos.map(r => `<a class="btn btn-ghost btn-sm" href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">↗ ${escapeHtml(r.nome || 'Repositório')}</a>`).join('')}</div>` : ''}
+    <div class="modal-actions" style="flex-wrap:wrap;">
+      <button type="button" class="btn btn-ghost" id="bqMaisTarde">Mais tarde</button>
+      <button type="button" class="btn btn-ghost" id="bqPago">Já pagou</button>
+      <button type="button" class="btn btn-danger" id="bqSim">Sim, bloquear até ser pago</button>
+    </div>
+    <p class="view-desc" style="margin:12px 0 0;">Faça o bloqueio no repositório e confirme aqui para ficar registrado. O cliente não recebe mensagem.</p>
+  `);
+  const proximo = () => { closeModal(); setTimeout(verificarBloqueiosPendentes, 300); };
+  qs('#bqSim').onclick = () => { registrarBloqueio(c.id); atualizarBadgesMenu(); if (currentView === 'repositorios') renderRepositorios(); proximo(); };
+  qs('#bqMaisTarde').onclick = () => { adiarBloqueio(c.id, 180); proximo(); };
+  qs('#bqPago').onclick = () => { closeModal(); openMarkPaidModal(pend.id); };
+}
+
+let _bloqTimer = null;
+function iniciarMonitorBloqueios() {
+  setTimeout(verificarBloqueiosPendentes, 4000); // dá tempo de os dados carregarem
+  if (!_bloqTimer) {
+    _bloqTimer = setInterval(verificarBloqueiosPendentes, 60 * 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) verificarBloqueiosPendentes(); });
+  }
+}
+
+// Bolinhas de aviso no menu: Bloqueios (decidir/liberar) e Cobranças (avisos de hoje)
+function atualizarBadgesMenu() {
+  const setar = (id, n) => {
+    const el = qs('#' + id);
+    if (!el) return;
+    el.textContent = n > 99 ? '99+' : String(n);
+    el.classList.toggle('hidden', !n);
+  };
+  try {
+    const nBloq = getClients().filter(c => { const k = statusRepositorio(c).chave; return !c.repoOculto && (k === 'atencao' || k === 'liberar'); }).length;
+    setar('navBloqBadge', nBloq);
+    setar('navCobBadge', avisosDeHoje().length);
+  } catch (e) { /* dados ainda carregando */ }
+}
+
+// ---------- AVISOS DE HOJE: dia 1º do mês e dia do vencimento ----------
+// São os 2 avisos ao cliente. O envio final é um clique (abre o WhatsApp com a
+// mensagem pronta) — o navegador não consegue mandar sozinho.
+function avisosDeHoje() {
+  const hoje = hojeLocalISO();
+  const ehDia1 = hoje.slice(8, 10) === '01';
+  const mes = hoje.slice(0, 7);
+  const out = [];
+  getCharges().forEach(ch => {
+    if (ch.status === 'pago' || ch.isenta || !(Number(ch.valor) > 0) || !ch.vencimento) return;
+    const cli = ch.clientId ? clientById(ch.clientId) : { nome: ch.avulsoNome, telefone: ch.avulsoTelefone };
+    if (!cli || !cli.telefone) return;
+    if (ch.clientId && clienteSuspenso(cli)) return;
+    const av = ch.avisosAuto || {};
+    if (ch.vencimento === hoje) {
+      if (av.vencimento !== hoje) out.push({ ch, cli, tipo: 'vencimento' });
+    } else if (ehDia1 && cobrancaEhMensalidade(ch) && ch.vencimento.slice(0, 7) === mes && av.dia1 !== hoje &&
+               (ch.enviadaEm || '').slice(0, 10) !== hoje) {
+      out.push({ ch, cli, tipo: 'dia1' });
+    }
+  });
+  return out.sort((a, b) => a.ch.vencimento.localeCompare(b.ch.vencimento) || String(a.cli.nome).localeCompare(String(b.cli.nome)));
+}
+
+function blocoAvisosHoje() {
+  const lista = avisosDeHoje();
+  if (!lista.length) return '';
+  return `
+    <div class="avisos-hoje">
+      <div class="avisos-hoje-titulo">📬 Avisos de hoje (${lista.length})</div>
+      <div class="avisos-hoje-sub">Dia 1º do mês e dia do vencimento. Um clique abre o WhatsApp com a mensagem pronta.</div>
+      ${lista.map(({ ch, cli, tipo }) => `
+        <div class="avisos-hoje-row">
+          <div class="ah-nome">${escapeHtml(cli.nome || 'Cliente')}<small>${tipo === 'dia1' ? 'Aviso do dia 1º' : 'Vence hoje'} · ${escapeHtml(ch.descricao || 'Cobrança')} · ${formatCurrency(ch.valor)}</small></div>
+          <button type="button" class="btn btn-whatsapp btn-sm" data-aviso-dia="${ch.id}:${tipo}">Enviar</button>
+        </div>`).join('')}
+    </div>`;
+}
+
+function bindAvisosHoje() {
+  qsa('[data-aviso-dia]').forEach(b => b.onclick = () => { const [id, tipo] = b.dataset.avisoDia.split(':'); openAvisoDiaModal(id, tipo); });
+}
+
+function buildAvisoVencimentoMessage(charge, client) {
+  const pagamento = String(buildLinhasPagamento(charge, getSettings()) || '').trim();
+  return `${nomeCurto(client)}, passando pra lembrar que *hoje* vence${charge.descricao ? ' (' + charge.descricao + ')' : ''}: *${formatCurrency(charge.valor)}*.` +
+    (pagamento ? `\n\n${pagamento}` : '') +
+    `\n\nSe já pagou, pode desconsiderar. 🙏` +
+    `\n\n${rodapeAutomaticoTexto()}`;
+}
+
+function openAvisoDiaModal(chargeId, tipo) {
+  const ch = getCharges().find(c => c.id === chargeId);
+  if (!ch) return;
+  const cli = ch.clientId ? clientById(ch.clientId) : { nome: ch.avulsoNome, telefone: ch.avulsoTelefone };
+  if (!cli || !cli.telefone) { alert('Esse cliente não tem WhatsApp cadastrado.'); return; }
+  const marcar = () => {
+    if (tipo === 'dia1') marcarCobrancaEnviada(chargeId);
+    saveCharges(getCharges().map(x => x.id !== chargeId ? x : { ...x, avisosAuto: { ...(x.avisosAuto || {}), [tipo]: hojeLocalISO() } }));
+    atualizarBadgesMenu();
+    if (currentView === 'dashboard' || currentView === 'cobrancas') setTimeout(() => navigate(currentView), 0);
+  };
+  const opts = cobrancaSoCartao(ch) ? {} : { pdf: () => gerarCobrancaPDF(chargeId) };
+  if (tipo === 'dia1') {
+    openSendWhatsappModal(`Aviso do dia 1º — ${cli.nome}`, cli, buildMessage(ch, cli), marcar, opts);
+  } else {
+    openSendWhatsappModal(`Aviso de vencimento — ${cli.nome}`, cli, buildAvisoVencimentoMessage(ch, cli), marcar, opts);
+  }
+}
+
+// ---------- RECORRÊNCIAS: clientes suspensos (pra reativar sem sair da tela) ----------
+function blocoSuspensosRec() {
+  const lista = getClients().filter(c => c.recorrente && clienteSuspenso(c) &&
+    (_recFiltro.carteira === 'todos' || (_recFiltro.carteira === 'orvyn' ? c.origem === 'orvyn' : c.origem !== 'orvyn')));
+  if (!lista.length) return '';
+  return `
+    <section class="rec-grupo">
+      <div class="rec-grupo-titulo">⏸ Suspensos <span class="rec-grupo-n">${lista.length}</span><small>não geram mensalidade até serem reativados</small></div>
+      <div class="ledger">
+        ${lista.map(c => `
+          <div class="ledger-row">
+            <div class="ledger-main">
+              <div class="ledger-title">${escapeHtml(c.nome)}</div>
+              <div class="ledger-sub">desde ${formatDateBR(suspensaoAtual(c).inicio)}${suspensaoAtual(c).motivo ? ' · ' + escapeHtml(suspensaoAtual(c).motivo) : ''}</div>
+            </div>
+            <div class="ledger-actions">
+              <button class="btn btn-ghost btn-sm" data-rec-ver="${c.id}">Ver cliente</button>
+              <button class="btn btn-primary btn-sm" data-rec-reativar="${c.id}">▶ Reativar</button>
+            </div>
+          </div>`).join('')}
+      </div>
+    </section>`;
+}
+function bindSuspensosRec() {
+  qsa('[data-rec-reativar]').forEach(b => b.onclick = () => openSuspensaoModal(b.dataset.recReativar, () => renderRecorrencias()));
+  qsa('[data-rec-ver]').forEach(b => b.onclick = () => renderClienteDetalhe(b.dataset.recVer));
 }
 
 function openAdicionarClientesRepoModal(onSaved) {
