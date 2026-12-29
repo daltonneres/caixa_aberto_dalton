@@ -1,0 +1,171 @@
+/* ===== ORVYN STUDIO — identidade visual da agência ===== */
+.sidebar-agency{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12);}
+.nav-btn-orvyn{width:100%;margin:0;border:1px solid rgba(167,139,250,.35);color:#e9e2ff;background:rgba(167,139,250,.08);font-weight:600;}
+.nav-btn-orvyn:hover,.nav-btn-orvyn.active{background:#A78BFA; border-color:#A78BFA; color:#1C1338;}
+.orvyn-nav-mark{display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border:1px solid currentColor; border-radius:6px 6px 2px 6px; font:700 11px 'Orbitron',sans-serif; margin-right:7px;}
+.orvyn-view{--ov-lav:#A78BFA;--ov-ink:#1C1338;--ov-paper:#E8E5F0;--ov-lime:#B7FF44;--ov-muted:#817A93;--ov-line:#E8E4EF;--ov-green:#32765F;max-width:1380px;margin:0 auto;padding:0 4px 28px;color:var(--ov-ink);}
+.orvyn-hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:54px;min-height:232px;padding:34px 42px;background:var(--ov-ink);color:#F5F5F5;border-radius:8px;margin-bottom:34px;isolation:isolate;}
+.orvyn-hero:after{content:'O';position:absolute;right:8%;top:-105px;font:800 360px/1 'Orbitron',sans-serif;color:rgba(167,139,250,.09);z-index:-1;letter-spacing:-32px;}
+.orvyn-brand-lockup{display:flex;align-items:center;min-width:220px;width:260px;border-right:1px solid rgba(245,245,245,.18);padding-right:30px;}
+.orvyn-logo{display:block;width:100%;height:auto;}
+.orvyn-wordmark{font:800 38px/.95 'Orbitron',sans-serif;letter-spacing:1px;color:var(--ov-lav);}
+.orvyn-tagline{font:600 8px/1.4 'Orbitron',sans-serif;letter-spacing:.6px;color:#f5f5f5;white-space:nowrap;}
+.orvyn-hero-copy{flex:1;position:relative;z-index:1;}
+.orvyn-eyebrow,.orvyn-kicker{font:600 9px/1.5 'Orbitron',sans-serif;letter-spacing:1.25px;color:var(--ov-lav);}
+.orvyn-hero-copy h1{font:700 clamp(29px,4vw,42px)/1.1 'Orbitron',sans-serif;color:#F5F5F5;margin:8px 0;}
+.orvyn-hero-copy p{color:#d2cbdf;font-size:14px;max-width:410px;line-height:1.55;}
+.orvyn-share-pill{position:relative;z-index:1;border:1px solid rgba(167,139,250,.45);background:rgba(167,139,250,.12);border-radius:7px;padding:14px 17px;display:flex;align-items:center;gap:13px;}
+.orvyn-share-pill strong{font:700 25px 'Orbitron',sans-serif;color:var(--ov-lav);}
+.orvyn-share-pill span{font-size:10px;line-height:1.5;color:#e1dbea;}
+.orvyn-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 2px 16px;}
+.orvyn-section-head h2,.orvyn-panel-head h2{font:600 17px/1.35 'Orbitron',sans-serif;letter-spacing:-.4px;margin-top:5px;color:var(--ov-ink);}
+.orvyn-quick-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.orvyn-btn{border:1px solid transparent;border-radius:5px;padding:10px 14px;font:600 11px 'IBM Plex Sans',sans-serif;transition:transform .15s,background .15s;}
+.orvyn-btn:hover:not(:disabled){transform:translateY(-1px);}
+.orvyn-btn:disabled{opacity:.48;cursor:not-allowed;}
+.orvyn-btn-light{background:#EDE8FC;color:#34215f;border-color:#ddd2fb;}
+.orvyn-btn-light:hover{background:#E0D6FF;}
+.orvyn-btn-primary{background:var(--ov-ink);color:#fff;}
+.orvyn-btn-primary:hover{background:#30224c;}
+.orvyn-btn-dark{width:100%;background:var(--ov-ink);color:#fff;margin-top:18px;}
+.orvyn-btn-dark:hover:not(:disabled){background:#30224c;}
+.orvyn-btn-outline{background:#fff;color:var(--ov-ink);border-color:#d9d2e6;}
+.orvyn-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px;}
+.orvyn-stat{min-height:129px;background:#fff;border:1px solid var(--ov-line);border-radius:6px;padding:16px 17px;display:flex;flex-direction:column;gap:9px;}
+.orvyn-stat>span,.orvyn-stat small{font-size:11px;color:var(--ov-muted);}
+.orvyn-stat strong{font:600 clamp(17px,2vw,22px) 'IBM Plex Mono',monospace;color:var(--ov-ink);}
+.orvyn-stat small{font-size:10px;line-height:1.4;margin-top:auto;}
+.orvyn-stat-highlight{background:var(--ov-lav);border-color:var(--ov-lav);}
+.orvyn-stat-highlight>span,.orvyn-stat-highlight small{color:#35265a;}
+.orvyn-stat-highlight strong{color:var(--ov-ink);}
+.orvyn-overview-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(285px,.8fr);gap:14px;align-items:stretch;}
+.orvyn-panel{background:#fff;border:1px solid var(--ov-line);border-radius:6px;padding:20px;margin-bottom:14px;}
+.orvyn-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.orvyn-text-btn{border:0;background:transparent;color:#6a51b1;font-size:11px;font-weight:600;padding:4px;}
+.orvyn-text-btn:hover{text-decoration:underline;}
+.orvyn-client-list{margin-top:14px;}
+.orvyn-client-row{display:flex;align-items:center;gap:11px;padding:13px 2px;border-top:1px solid #f0edf4;}
+.orvyn-client-tag{display:inline-flex;vertical-align:middle;margin-left:6px;padding:3px 7px;border-radius:3px;background:#eee9fc;color:#58418b;font:600 9px 'Orbitron',sans-serif;letter-spacing:.4px;}
+.orvyn-client-avatar{width:34px;height:34px;display:flex;align-items:center;justify-content:center;flex:none;border-radius:50%;background:#eee9fc;color:#563e91;font:600 13px 'Orbitron',sans-serif;}
+.orvyn-client-info{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;}
+.orvyn-client-info strong{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.orvyn-client-info span{font-size:10px;color:var(--ov-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.orvyn-contract-state{display:flex;align-items:center;gap:6px;font-size:9px;color:#81788f;white-space:nowrap;}
+.orvyn-contract-state i{width:7px;height:7px;border-radius:50%;background:#d8a954;}
+.orvyn-contract-state.is-signed{color:#32765f;}
+.orvyn-contract-state.is-signed i{background:#54a080;}
+.orvyn-icon-btn{border:0;background:transparent;color:#938ba0;padding:6px;font-size:13px;letter-spacing:1px;}
+.orvyn-icon-btn:hover{color:var(--ov-ink);}
+.orvyn-share-panel{background:#f8f6fc;}
+.orvyn-route-panel{display:flex;flex-direction:column;justify-content:center;}
+.orvyn-route-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:6px;}
+.portfolio-switch{display:flex;align-items:center;gap:4px;width:max-content;max-width:100%;padding:4px;margin:0 0 16px;border:1px solid var(--line);border-radius:8px;background:var(--paper-alt);}
+.portfolio-switch button{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:0;border-radius:5px;background:transparent;color:var(--ink-soft);font:600 12px 'IBM Plex Sans',sans-serif;white-space:nowrap;}
+.portfolio-switch button.active{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(15,23,42,.12);}
+[data-theme="escuro"] .portfolio-switch button.active{background:#34405A;}
+.portfolio-switch button span{min-width:19px;padding:2px 5px;border-radius:999px;background:rgba(28,19,56,.08);font:600 10px 'IBM Plex Mono',monospace;text-align:center;}
+.portfolio-switch button.active span{background:#e4dcff;color:#35265a;}
+.rec-carteira-switch{margin-top:0;}
+.finance-wallet-switch{margin-top:0;}
+.finance-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:860px;margin-top:18px;}
+.finance-hub-card{display:flex;flex-direction:column;align-items:flex-start;min-height:200px;padding:22px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;}
+.finance-hub-card:hover{transform:translateY(-2px);border-color:#A78BFA;box-shadow:0 8px 22px rgba(28,19,56,.08);}
+.finance-hub-icon{display:grid;place-items:center;width:36px;height:36px;margin-bottom:22px;border-radius:7px;background:var(--brand-bg);color:var(--brand);font-size:18px;font-weight:700;}
+.finance-hub-card>strong{font-size:16px;}
+.finance-hub-card>span:not(.finance-hub-icon){margin-top:6px;color:var(--ink-soft);font-size:12px;}
+.finance-hub-card>i{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:auto;padding-top:20px;color:var(--brand);font-size:11px;font-style:normal;font-weight:600;}
+.finance-hub-card>i b{font-size:16px;}
+.finance-hub-orvyn .finance-hub-icon{background:#eee9fc;color:#5943a6;font:700 15px 'Orbitron',sans-serif;}
+.rec-wallet-select{width:auto;min-width:118px;padding:4px 24px 4px 8px;font-size:11px;}
+@media(max-width:700px){.finance-hub-grid{grid-template-columns:1fr;}}
+.orvyn-home{padding-top:12px;}
+.orvyn-home-hero{display:flex;align-items:center;gap:34px;min-height:220px;padding:34px 40px;margin-bottom:24px;border-radius:8px;background:var(--ov-ink);color:#f5f5f5;}
+.orvyn-home-hero>img{width:230px;height:auto;flex:none;}
+.orvyn-home-copy h1{margin:9px 0;font:700 clamp(26px,4vw,38px)/1.15 'Orbitron',sans-serif;color:#f5f5f5;}
+.orvyn-home-copy p{margin:0;color:#d2cbdf;font-size:13px;line-height:1.6;}
+.orvyn-home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:26px;}
+.orvyn-home-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:205px;padding:21px;text-align:left;border:1px solid var(--ov-line);border-radius:7px;background:#fff;color:var(--ov-ink);cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;}
+.orvyn-home-card:hover{transform:translateY(-2px);border-color:#c8b8fa;box-shadow:0 8px 22px rgba(28,19,56,.08);}
+.orvyn-home-icon{display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin-bottom:18px;border-radius:6px;background:#eee9fc;color:#5943a6;font-size:19px;}
+.orvyn-home-kicker{font:600 9px 'Orbitron',sans-serif;letter-spacing:1px;color:#7867aa;}
+.orvyn-home-card>strong{margin-top:7px;font:600 15px 'IBM Plex Sans',sans-serif;}
+.orvyn-home-card>span:not(.orvyn-home-icon):not(.orvyn-home-kicker){margin-top:6px;font-size:11px;color:#817a93;}
+.orvyn-home-card>i{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:auto;padding-top:18px;font-size:10px;font-style:normal;font-weight:600;color:#6a51b1;}
+.orvyn-home-card>i b{font-size:16px;font-weight:500;}
+.orvyn-share-icon{width:29px;height:29px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ov-lav);color:var(--ov-ink);font-size:16px;}
+.orvyn-share-note{font-size:11px;line-height:1.6;color:#70677e;margin:16px 0 13px;}
+.orvyn-share-note strong{color:var(--ov-ink);font-family:'IBM Plex Mono',monospace;}
+.orvyn-share-equation{display:grid;grid-template-columns:1fr 18px 1fr;align-items:center;gap:8px;padding:13px 0;border-top:1px solid #e9e4f0;border-bottom:1px solid #e9e4f0;}
+.orvyn-share-equation>div{display:flex;flex-direction:column;gap:7px;}
+.orvyn-share-equation span,.orvyn-due-line span{font-size:9px;color:var(--ov-muted);}
+.orvyn-share-equation strong{font:500 15px 'IBM Plex Mono',monospace;color:var(--ov-ink);}
+.orvyn-share-equation>b{text-align:center;color:#938ba0;font-weight:400;}
+.orvyn-due-line{display:flex;justify-content:space-between;align-items:center;padding-top:14px;}
+.orvyn-due-line strong{font:600 15px 'IBM Plex Mono',monospace;color:#674aa9;}
+.orvyn-recent-transfer{display:flex;flex-direction:column;gap:5px;margin-top:13px;padding-top:12px;border-top:1px dashed #dcd5e6;}
+.orvyn-recent-transfer span{font-size:9px;color:var(--ov-muted);}
+.orvyn-recent-transfer strong{font-size:10px;font-weight:500;color:#4c435e;}
+.orvyn-ledger-head{margin-top:12px;}
+.orvyn-ledger-panel{padding:0 18px 10px;}
+.orvyn-ledger-summary{display:flex;gap:22px;flex-wrap:wrap;padding:15px 0;border-bottom:1px solid #efedf2;font-size:10px;color:var(--ov-muted);}
+.orvyn-ledger-summary strong{font:500 11px 'IBM Plex Mono',monospace;color:var(--ov-ink);margin-left:6px;}
+.orvyn-ledger-row{min-height:58px;display:flex;align-items:center;gap:11px;padding:10px 1px;border-bottom:1px solid #f0edf4;}
+.orvyn-ledger-row:last-child{border-bottom:0;}
+.orvyn-ledger-symbol{display:flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:50%;background:#e7f3ee;color:#32765f;font:600 16px 'IBM Plex Mono',monospace;}
+.orvyn-ledger-symbol.is-pending{background:#fff2d9;color:#9d701e;}
+.orvyn-ledger-symbol.is-out{background:#f6e9e8;color:#a55652;}
+.orvyn-ledger-symbol.is-transfer{background:#eee9fc;color:#614a9d;}
+.orvyn-ledger-desc{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;}
+.orvyn-ledger-desc strong{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.orvyn-ledger-desc span{font-size:9px;color:var(--ov-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.orvyn-ledger-status{font-size:9px;padding:4px 7px;border-radius:20px;background:#e7f3ee;color:#32765f;white-space:nowrap;}
+.orvyn-ledger-status.is-pending{background:#fff2d9;color:#986b18;}
+.orvyn-ledger-status.is-out{background:#f6e9e8;color:#a55652;}
+.orvyn-ledger-amount{font:500 11px 'IBM Plex Mono',monospace;white-space:nowrap;color:#32765f;}
+.orvyn-ledger-amount.is-out{color:#a55652;}
+.orvyn-small-action{border:0;background:#f0edf7;color:#594588;border-radius:4px;padding:6px 8px;font-size:9px;white-space:nowrap;}
+.orvyn-small-action:hover{background:#e1d9f4;}
+.orvyn-small-action.is-delete{background:transparent;color:#9a8fa6;}
+.orvyn-small-action.is-delete:hover{background:#f6e9e8;color:#a55652;}
+.orvyn-empty{text-align:center;padding:36px 18px;display:flex;align-items:center;flex-direction:column;}
+.orvyn-empty>span{font-size:26px;color:#9b83e4;margin-bottom:10px;}
+.orvyn-empty>strong{font:500 14px 'Orbitron',sans-serif;}
+.orvyn-empty p{font-size:11px;line-height:1.5;color:var(--ov-muted);max-width:330px;margin:8px 0 14px;}
+.orvyn-empty-compact{padding:24px 18px;}
+.orvyn-empty-compact>strong{font:500 12px 'IBM Plex Sans',sans-serif;}
+.orvyn-empty-compact p{margin-bottom:0;}
+.orvyn-form-note{font-size:11px;line-height:1.5;color:#756b82;background:#f6f3fb;border-left:3px solid #A78BFA;padding:10px 12px;margin:2px 0 14px;}
+.orvyn-transfers-panel{margin-top:6px;}
+.orvyn-footer{display:flex;justify-content:space-between;gap:12px;padding:19px 4px 0;border-top:1px solid #e4dff0;color:#8d829e;font:500 8px 'Orbitron',sans-serif;letter-spacing:.8px;}
+@media(max-width:1050px){.orvyn-stats{grid-template-columns:repeat(2,minmax(0,1fr));}.orvyn-overview-grid{grid-template-columns:1fr;}.orvyn-hero{gap:28px;padding:30px;}}
+@media(max-width:700px){.orvyn-view{padding:0 0 22px;}.orvyn-home-hero{min-height:0;flex-direction:column;align-items:flex-start;gap:20px;padding:25px 20px;}.orvyn-home-hero>img{width:min(230px,75%);}.orvyn-home-grid{grid-template-columns:1fr;gap:10px;}.orvyn-home-card{min-height:170px;padding:17px;}.orvyn-hero{min-height:0;flex-wrap:wrap;gap:20px;padding:25px 20px;margin-bottom:26px;}.orvyn-hero:after{right:-8%;top:-50px;font-size:240px;}.orvyn-brand-lockup{min-width:0;width:100%;max-width:260px;border-right:0;border-bottom:1px solid rgba(245,245,245,.18);padding:0 0 15px;}.orvyn-wordmark{font-size:32px;}.orvyn-hero-copy{min-width:180px;}.orvyn-share-pill{margin-left:auto;padding:10px 11px;}.orvyn-share-pill strong{font-size:20px;}.orvyn-section-head{align-items:flex-start;flex-direction:column;}.orvyn-quick-actions{width:100%;}.orvyn-quick-actions .orvyn-btn{flex:1;}.orvyn-stats{gap:8px;}.orvyn-stat{min-height:118px;padding:12px;}.orvyn-stat strong{font-size:16px;}.orvyn-panel{padding:15px;}.orvyn-client-row{gap:8px;}.orvyn-contract-state{display:none;}.orvyn-ledger-panel{padding:0 12px 8px;}.orvyn-ledger-row{gap:7px;flex-wrap:wrap;}.orvyn-ledger-desc{min-width:calc(100% - 42px);}.orvyn-ledger-status{margin-left:35px;}.orvyn-small-action{margin-left:auto;}.orvyn-footer{font-size:7px;}}
+@media(max-width:390px){.orvyn-stats{grid-template-columns:1fr 1fr;}.orvyn-share-equation{grid-template-columns:1fr 12px 1fr;gap:5px;}.orvyn-share-equation strong{font-size:12px;}}
+
+/* ===== ORVYN — identidade v2 (lavanda #A78BFA · tinta #1C1338 · verde #B7FF44 · claro #E8E5F0) ===== */
+.orvyn-nav-mark{border:0;padding:0;overflow:hidden;border-radius:5px;background:#1C1338;}
+.orvyn-nav-mark img{display:block;width:100%;height:100%;object-fit:cover;}
+.orvyn-hero,.orvyn-home-hero{border-bottom:4px solid var(--ov-lime);}
+.orvyn-share-pill strong{color:var(--ov-lime);}
+.orvyn-btn-primary{box-shadow:inset 0 -3px 0 var(--ov-lime);}
+.orvyn-stat-highlight{box-shadow:inset 0 -4px 0 var(--ov-lime);}
+.orvyn-home-card:hover{border-color:var(--ov-lav);}
+.orvyn-footer span:last-child{color:var(--ov-ink);font-weight:700;}
+.orvyn-client-tag,.orvyn-badge{background:#E8E5F0;color:#1C1338;box-shadow:inset 0 -2px 0 #B7FF44;}
+
+/* ===== ORVYN — tema escuro ===== */
+[data-theme="escuro"] .orvyn-view{--ov-line:#383052; --ov-muted:#ABA2C0;}
+[data-theme="escuro"] .orvyn-view :is(.orvyn-section-head h2, .orvyn-panel-head h2, .orvyn-stat:not(.orvyn-stat-highlight) strong, .orvyn-share-note strong, .orvyn-share-equation strong, .orvyn-ledger-summary strong, .orvyn-recent-transfer strong, .orvyn-home-card, .orvyn-client-info strong, .orvyn-ledger-desc strong, .orvyn-empty > strong, .orvyn-footer span:last-child){color:#F1EEFA;}
+[data-theme="escuro"] .orvyn-view :is(.orvyn-panel, .orvyn-stat:not(.orvyn-stat-highlight), .orvyn-home-card, .orvyn-share-panel){background:#201A33; border-color:var(--ov-line);}
+[data-theme="escuro"] .orvyn-view :is(.orvyn-client-row, .orvyn-ledger-row, .orvyn-ledger-summary, .orvyn-share-equation, .orvyn-recent-transfer, .orvyn-footer){border-color:var(--ov-line);}
+[data-theme="escuro"] .orvyn-view :is(.orvyn-home-card > span:not(.orvyn-home-icon):not(.orvyn-home-kicker), .orvyn-share-note){color:var(--ov-muted);}
+[data-theme="escuro"] .orvyn-view :is(.orvyn-home-kicker, .orvyn-home-card > i, .orvyn-text-btn, .orvyn-due-line strong){color:#C3AEFF;}
+[data-theme="escuro"] .orvyn-view :is(.orvyn-btn-light, .orvyn-btn-outline, .orvyn-small-action:not(.is-delete)){background:#2E2549; color:#E5DCFF; border-color:#4A3D72;}
+[data-theme="escuro"] .orvyn-view :is(.orvyn-btn-primary, .orvyn-btn-dark){background:#6D4FC4;}
+[data-theme="escuro"] .orvyn-view :is(.orvyn-ledger-amount, .orvyn-ledger-symbol.is-in){color:#6FCBA6;}
+[data-theme="escuro"] .orvyn-view :is(.orvyn-ledger-amount, .orvyn-ledger-symbol).is-out{color:#F0A08F;}
+[data-theme="escuro"] .orvyn-view .orvyn-ledger-symbol{background:#2E2549;}
+[data-theme="escuro"] .orvyn-form-note{background:#2A223F; color:#CFC6E4;}
+/* textos pequenos demais ficavam ilegíveis */
+.orvyn-view :is(.orvyn-ledger-desc span, .orvyn-share-equation span, .orvyn-due-line span, .orvyn-recent-transfer span, .orvyn-ledger-status, .orvyn-small-action, .orvyn-client-info span, .orvyn-contract-state){font-size:11.5px;}
+.orvyn-view :is(.orvyn-stat > span, .orvyn-stat small, .orvyn-share-note, .orvyn-ledger-summary, .orvyn-ledger-summary strong, .orvyn-recent-transfer strong, .orvyn-btn, .orvyn-text-btn, .orvyn-home-card > i){font-size:12.5px;}
+.orvyn-view :is(.orvyn-ledger-desc strong, .orvyn-ledger-amount, .orvyn-client-info strong), .orvyn-view .orvyn-home-card > span:not(.orvyn-home-icon):not(.orvyn-home-kicker){font-size:13px;}

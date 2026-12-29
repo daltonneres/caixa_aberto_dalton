@@ -1,66 +1,80 @@
-# Caixa Aberto — controle financeiro de clientes
+# Caixa Aberto
 
-App simples pra cadastrar clientes, lançar cobranças e mandar a mensagem de cobrança
-já pronta no WhatsApp (você clica em "Enviar" e ele abre o WhatsApp com o número e o
-texto preenchidos — o envio final é manual, um clique).
+Controle financeiro de clientes: cobranças, mensalidades automáticas, tickets, agenda, contratos,
+saídas e relatórios. Tem uma área separada para a agência ORVYN Studio.
 
-Roda 100% no navegador. Não tem servidor, não tem banco de dados. Os dados ficam
-salvos no `localStorage` do navegador, **só nesse aparelho/navegador**. Por isso tem
-o botão de **exportar backup** nas Configurações — use ele de vez em quando.
+É um site estático, em HTML, CSS e JavaScript puros, sem etapa de build. Login e dados ficam no
+Firebase (Authentication e Firestore), então a mesma conta funciona em qualquer aparelho.
 
-## Como usar localmente (só testar no seu PC)
+## Rodar no computador
 
-Dá pra abrir o `index.html` direto no navegador com duplo clique. Funciona, mas
-alguns navegadores restringem um pouco arquivos abertos assim. O ideal é subir pro
-GitHub Pages (é grátis e leva 5 minutos), aí você acessa de qualquer lugar como um
-site normal.
+O login não funciona abrindo o `index.html` com duplo clique. Sirva a pasta por um endereço local:
 
-## Como colocar no ar com GitHub Pages (grátis)
-
-1. Crie uma conta no [github.com](https://github.com) se ainda não tiver.
-2. Crie um repositório novo (pode ser público ou privado — GitHub Pages funciona
-   nos dois, mas em repositório privado você precisa de um plano pago pra ativar o
-   Pages; se for usar só você, deixe **público** que não tem custo).
-3. Suba estes 3 arquivos pra raiz do repositório: `index.html`, `style.css`, `app.js`
-   (dá pra arrastar e soltar direto na página do GitHub, em "Add file" → "Upload files").
-4. Vá em **Settings** → **Pages** (menu lateral).
-5. Em "Source", selecione a branch `main` e a pasta `/ (root)`. Salve.
-6. Espera uns 1-2 minutos e o GitHub te dá um link tipo:
-   `https://seu-usuario.github.io/nome-do-repositorio/`
-7. Pronto — esse link é o seu app, dá pra acessar do celular, favoritar, etc.
-
-**Atenção:** como os dados ficam salvos no navegador (localStorage), se você acessar
-esse link do celular e depois do computador, são dois "bancos" de dados separados,
-cada aparelho guarda o seu. Não é uma sincronização entre aparelhos. Se algum dia
-quiser isso, dá pra evoluir o projeto pra usar um banco online (tipo Firebase) — mas
-aí muda a arquitetura.
-
-## Sobre a senha de entrada
-
-A tela de senha é só uma trava simples pra quem pegar o celular/PC não abrir de
-cara — ela **não criptografa** os dados nem impede alguém com conhecimento técnico
-de abrir o DevTools do navegador e ver os dados salvos. Não é um sistema de login
-de verdade (não tem servidor, não tem múltiplos usuários). Serve bem pro caso de
-"só eu uso, mas não quero que abra igual um app qualquer".
-
-Se esquecer a senha: abra o DevTools do navegador (F12) → aba Console → rode:
-```js
-localStorage.removeItem('ca_auth')
 ```
-e recarregue a página — ele vai pedir pra criar uma senha nova (os clientes e
-cobranças continuam salvos, só a senha reseta).
+npx serve .
+```
 
-## Estrutura dos arquivos
+ou use a extensão **Live Server** do VS Code. Atenção: localmente o app usa o **mesmo Firebase** da
+versão publicada, ou seja, os dados reais.
 
-- `index.html` — estrutura da página
-- `style.css` — visual (tema "livro-caixa": capa escura + páginas claras, valores
-  em fonte mono, selos tipo carimbo pra status de pago/pendente/atrasado)
-- `app.js` — toda a lógica: cadastro de clientes, cobranças, cálculo do painel,
-  geração da mensagem e do link do WhatsApp, backup/importação
+## Publicar no GitHub Pages
 
-## Possíveis evoluções futuras
+1. Envie **todo o conteúdo da pasta** para o repositório, mantendo as subpastas.
+2. Em **Settings > Pages**, escolha a branch `main` e a pasta `/ (root)`.
+3. No Firebase, em **Authentication > Settings > Authorized domains**, inclua `seu-usuario.github.io`.
 
-- Banco online (Firebase/Supabase) pra acessar de qualquer aparelho com os mesmos dados
-- Geração de boleto/PIX de verdade (hoje é só a chave PIX em texto na mensagem)
-- Envio automático (exige WhatsApp Business API, que é pago)
-- Múltiplos usuários com login de verdade
+Se estiver atualizando da versão antiga, apague do repositório os arquivos `app.js` e `style.css` da
+raiz: o conteúdo deles agora está nas pastas `js/` e `css/`.
+
+## Configurar o Firebase
+
+1. No [console do Firebase](https://console.firebase.google.com), crie um projeto e um app Web.
+2. Copie as chaves para `js/firebase-config.js`. Elas não são secretas: quem protege os dados são as regras.
+3. Ative **Authentication > E-mail/senha** e crie o **Firestore Database**.
+4. Em **Firestore > Regras**, use `firestore.rules` como base e publique.
+
+## Organização
+
+| Caminho | O que tem |
+|---|---|
+| `index.html` | Estrutura da página, menu, ícones e ordem dos scripts |
+| `css/` | `base` (cores, botões, campos), `componentes`, `telas`, `layout` (menu) e `orvyn` |
+| `js/core/` | Dados e sincronização, login, janelas e avisos, busca, gráficos e backup |
+| `js/servicos/` | Pix e PDFs, mensalidades automáticas, mensagens do WhatsApp, ciclo do cliente e termos |
+| `js/telas/` | Um arquivo por tela |
+| `js/app.js` | Inicialização |
+| `assets/` | Modelos de contrato: o atual e o `-v1`, usado pelos contratos gerados antes da mudança |
+| `sw.js`, `manifest.json` | Abertura sem internet e instalação como aplicativo |
+
+Para criar uma tela: adicione o arquivo em `js/telas/`, inclua o `<script>` e o botão do menu no
+`index.html`, registre a função em `navigate()` (`js/core/interface.js`) e acrescente o arquivo na lista do
+`sw.js`, subindo o número da versão.
+
+## Como os dados funcionam
+
+- Tudo fica em um documento: `users/{uid}/app/data`. O Firestore limita cada documento a **1 MB**;
+  o uso aparece em **Configurações > Backup e dados**.
+- As alterações são gravadas cerca de 0,3 s depois. O rodapé do menu mostra se já foram salvas.
+- Se duas pessoas editarem ao mesmo tempo, vale a última gravação.
+- O app só grava depois de receber os dados da nuvem, para nunca trocar dados reais por listas vazias.
+- O backup (`.json`) traz todos os dados, menos a lista de colaboradores. Backups antigos continuam
+  aceitos: o que não estiver no arquivo permanece como está.
+
+## Pausa, cancelamento e renovação
+
+- Ficam no cadastro do cliente, em **Situação do contrato**, e alimentam **Clientes > Evolução**.
+- Os registros vão para `client.historico`; a situação é sempre calculada a partir deles
+  (`js/servicos/ciclo-cliente.js`).
+- Cliente pausado não gera mensalidade. Em aviso prévio, só gera as que vencem até o último dia.
+- O reajuste vale para vencimentos a partir da data escolhida; cobranças já lançadas não mudam.
+- Os prazos (30 dias de aviso prévio, 30 para avisar reajuste, 15 para entregar arquivos) estão no topo
+  desse arquivo e no texto do contrato. Ao mudar um, mude o outro, no `.docx` e no `.html`.
+
+## Dados pessoais
+
+CPF, endereço e contato de quem assina ficam em **Configurações > Contratos**, nunca no código: tudo que
+está nesta pasta fica visível para qualquer pessoa quando o site é publicado.
+
+## Atalhos
+
+`Ctrl+K` abre a busca de clientes, cobranças, tickets, contratos e telas. `Esc` fecha a janela aberta.

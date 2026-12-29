@@ -12,10 +12,39 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Orbitron:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Orbitron:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/componentes.css">
+<link rel="stylesheet" href="css/telas.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/orvyn.css">
 </head>
 <body>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-painel" viewBox="0 0 24 24"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></symbol>
+    <symbol id="i-agenda" viewBox="0 0 24 24"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-clientes" viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 3.2a4 4 0 0 1 0 7.6M22 21v-1a6 6 0 0 0-4-5.6"/></symbol>
+    <symbol id="i-tickets" viewBox="0 0 24 24"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM13 6v12"/></symbol>
+    <symbol id="i-contratos" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5"/></symbol>
+    <symbol id="i-repos" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></symbol>
+    <symbol id="i-cobrancas" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/></symbol>
+    <symbol id="i-recorrencias" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></symbol>
+    <symbol id="i-indicacoes" viewBox="0 0 24 24"><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C9 7 7 6 7 4.500S10 2 12 7c2-5 5-4 5-2.500S15 7 12 7"/></symbol>
+    <symbol id="i-financeiro" viewBox="0 0 24 24"><path d="M3 6h16v3M3 6v13h18V9H3M16 14h2"/></symbol>
+    <symbol id="i-saidas" viewBox="0 0 24 24"><path d="M12 4v13M6 12l6 6 6-6M5 21h14"/></symbol>
+    <symbol id="i-relatorios" viewBox="0 0 24 24"><path d="M4 20h17M7 16v-5M12 16V5M17 16V9"/></symbol>
+    <symbol id="i-servicos" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol>
+    <symbol id="i-negociacoes" viewBox="0 0 24 24"><path d="M7 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM19 5L5 19"/></symbol>
+    <symbol id="i-calculadora" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></symbol>
+    <symbol id="i-config" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></symbol>
+    <symbol id="i-busca" viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></symbol>
+    <symbol id="i-lua" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/></symbol>
+    <symbol id="i-sol" viewBox="0 0 24 24"><path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5"/></symbol>
+    <symbol id="i-sair" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol>
+    <symbol id="i-olho" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></symbol>
+    <symbol id="i-olhooff" viewBox="0 0 24 24"><path d="M4 4l16 16M9 5.500A10 10 0 0 1 12 5c6 0 10 7 10 7a18 18 0 0 1-3 3.700M6 7.500A17 17 0 0 0 2 12s4 7 10 7a10 10 0 0 0 4-.8"/></symbol>
+  </svg>
 
   <!-- TELA DE ACESSO -->
   <div id="lockScreen" class="lock-screen">
@@ -24,9 +53,9 @@
       <h1 class="lock-title">Caixa Aberto</h1>
       <p class="lock-sub" id="lockSubtitle">Entre com seu e-mail e senha.</p>
       <form id="lockForm">
-        <input type="email" id="lockEmail" class="input" placeholder="E-mail" autocomplete="email" required>
-        <input type="password" id="lockPassword" class="input" placeholder="Senha (mínimo 6 caracteres)" autocomplete="current-password" minlength="6" required>
-        <input type="password" id="lockPasswordConfirm" class="input hidden" placeholder="Confirme a senha" autocomplete="new-password">
+        <input type="email" id="lockEmail" aria-label="E-mail" class="input" placeholder="E-mail" autocomplete="email" required>
+        <input type="password" id="lockPassword" aria-label="Senha" class="input" placeholder="Senha (mínimo 6 caracteres)" autocomplete="current-password" minlength="6" required>
+        <input type="password" id="lockPasswordConfirm" aria-label="Confirme a senha" class="input hidden" placeholder="Confirme a senha" autocomplete="new-password">
         <button type="submit" class="btn btn-primary btn-block" id="lockSubmit">Entrar</button>
       </form>
       <button type="button" class="lock-link" id="lockSwitchMode">Ainda não tenho conta — criar conta</button>
@@ -47,41 +76,57 @@
             <div class="brand-sub" id="brandEmpresa">Dalton Neres | Developer</div>
           </div>
         </div>
-        <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema" title="Alternar modo claro/escuro">🌙</button>
-        <button class="nav-toggle" id="navToggle" aria-label="Abrir menu">
-          <span class="nav-toggle-icon"></span>
-        </button>
+        <div class="sidebar-acoes">
+          <button class="theme-toggle busca-mobile" data-abrir-busca aria-label="Buscar" title="Buscar"><svg class="ico" aria-hidden="true"><use href="#i-busca"/></svg></button>
+          <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema claro ou escuro" title="Alternar tema claro ou escuro"></button>
+        <button class="nav-toggle" id="navToggle" aria-label="Menu" aria-expanded="false" aria-controls="sidebarMenu"><span class="nav-toggle-icon"></span></button>
+        </div>
       </div>
+      <button class="busca-abrir" data-abrir-busca><svg class="ico" aria-hidden="true"><use href="#i-busca"/></svg><span>Buscar</span><kbd>Ctrl K</kbd></button>
       <div class="sidebar-menu" id="sidebarMenu">
-        <nav class="nav">
-          <button class="nav-btn active" data-view="dashboard">Painel</button>
-          <button class="nav-btn" data-view="clientes">Clientes</button>
-          <button class="nav-btn" data-view="tickets">Tickets</button>
-
-          <div class="nav-group-label">Cobrança</div>
-          <button class="nav-btn" data-view="cobrancas"><span class="nav-badge hidden" id="navCobBadge"></span>Cobranças</button>
-          <button class="nav-btn" data-view="repositorios"><span class="nav-badge hidden" id="navBloqBadge"></span>🔒 Bloqueios</button>
-          <button class="nav-btn" data-view="indicacoes">Indicações</button>
-
-          <div class="nav-group-label">Dinheiro</div>
-          <button class="nav-btn" data-view="financeiro">Financeiro</button>
-          <button class="nav-btn" data-view="saidas">Saídas</button>
-          <button class="nav-btn" data-view="relatorios">Relatórios</button>
-
-          <div class="nav-group-label">Trabalho</div>
-          <button class="nav-btn" data-view="agenda">Agenda</button>
-          <button class="nav-btn" data-view="negociacoes">Negociações</button>
-          <button class="nav-btn" data-view="contratos">Contratos</button>
-          <button class="nav-btn" data-view="servicos">Serviços</button>
-          <button class="nav-btn" data-view="calculadora">Calculadora</button>
-
-          <div class="nav-group-label">Sistema</div>
-          <button class="nav-btn" data-view="config">Configurações</button>
+        <nav class="nav" aria-label="Menu principal">
+          <div class="nav-grupo" role="group" aria-label="Dia a dia">
+            <div class="nav-grupo-titulo" aria-hidden="true">Dia a dia</div>
+            <button class="nav-btn active" data-view="dashboard" data-titulo="Painel"><svg class="ico" aria-hidden="true"><use href="#i-painel"/></svg><span>Painel</span></button>
+            <button class="nav-btn" data-view="agenda" data-titulo="Agenda"><svg class="ico" aria-hidden="true"><use href="#i-agenda"/></svg><span>Agenda</span><span class="nav-contador hidden" data-contador="agenda"></span></button>
+          </div>
+          <div class="nav-grupo" role="group" aria-label="Clientes">
+            <div class="nav-grupo-titulo" aria-hidden="true">Clientes</div>
+            <button class="nav-btn" data-view="clientes" data-titulo="Clientes"><svg class="ico" aria-hidden="true"><use href="#i-clientes"/></svg><span>Clientes</span></button>
+            <button class="nav-btn" data-view="tickets" data-titulo="Tickets"><svg class="ico" aria-hidden="true"><use href="#i-tickets"/></svg><span>Tickets</span><span class="nav-contador hidden" data-contador="tickets"></span></button>
+            <button class="nav-btn" data-view="contratos" data-titulo="Contratos"><svg class="ico" aria-hidden="true"><use href="#i-contratos"/></svg><span>Contratos</span></button>
+            <button class="nav-btn" data-view="repositorios" data-titulo="Repositórios"><svg class="ico" aria-hidden="true"><use href="#i-repos"/></svg><span>Repositórios</span></button>
+          </div>
+          <div class="nav-grupo" role="group" aria-label="Receber">
+            <div class="nav-grupo-titulo" aria-hidden="true">Receber</div>
+            <button class="nav-btn" data-view="cobrancas" data-titulo="Cobranças"><svg class="ico" aria-hidden="true"><use href="#i-cobrancas"/></svg><span>Cobranças</span><span class="nav-contador hidden" data-contador="cobrancas"></span></button>
+            <button class="nav-btn" data-view="recorrencias" data-titulo="Recorrências"><svg class="ico" aria-hidden="true"><use href="#i-recorrencias"/></svg><span>Recorrências</span></button>
+            <button class="nav-btn" data-view="indicacoes" data-titulo="Indicações"><svg class="ico" aria-hidden="true"><use href="#i-indicacoes"/></svg><span>Indicações</span></button>
+          </div>
+          <div class="nav-grupo" role="group" aria-label="Vender">
+            <div class="nav-grupo-titulo" aria-hidden="true">Vender</div>
+            <button class="nav-btn" data-view="servicos" data-titulo="Serviços"><svg class="ico" aria-hidden="true"><use href="#i-servicos"/></svg><span>Serviços</span></button>
+            <button class="nav-btn" data-view="negociacoes" data-titulo="Negociações"><svg class="ico" aria-hidden="true"><use href="#i-negociacoes"/></svg><span>Negociações</span></button>
+          </div>
+          <div class="nav-grupo" role="group" aria-label="Finanças">
+            <div class="nav-grupo-titulo" aria-hidden="true">Finanças</div>
+            <button class="nav-btn" data-view="financeiro" data-titulo="Financeiro"><svg class="ico" aria-hidden="true"><use href="#i-financeiro"/></svg><span>Financeiro</span></button>
+            <button class="nav-btn" data-view="saidas" data-titulo="Saídas"><svg class="ico" aria-hidden="true"><use href="#i-saidas"/></svg><span>Saídas</span></button>
+            <button class="nav-btn" data-view="relatorios" data-titulo="Relatórios"><svg class="ico" aria-hidden="true"><use href="#i-relatorios"/></svg><span>Relatórios</span></button>
+          </div>
+          <div class="nav-grupo" role="group" aria-label="Sistema">
+            <div class="nav-grupo-titulo" aria-hidden="true">Sistema</div>
+            <button class="nav-btn" data-view="calculadora" data-titulo="Calculadora"><svg class="ico" aria-hidden="true"><use href="#i-calculadora"/></svg><span>Calculadora</span></button>
+            <button class="nav-btn" data-view="config" data-titulo="Configurações"><svg class="ico" aria-hidden="true"><use href="#i-config"/></svg><span>Configurações</span></button>
+          </div>
         </nav>
         <div class="sidebar-agency">
-          <button class="nav-btn nav-btn-orvyn" data-view="orvyn"><span class="orvyn-nav-mark"><img src="images/orvyn-simbolo-escuro.png" alt=""></span> ORVYN Studio</button>
+          <button class="nav-btn nav-btn-orvyn" data-view="orvyn" data-titulo="ORVYN Studio"><span class="orvyn-nav-mark"><img src="images/orvyn-simbolo-escuro.png" alt=""></span> ORVYN Studio</button>
         </div>
-        <button class="btn-logout" id="btnLogout">Sair</button>
+        </div>
+      <div class="sidebar-rodape">
+        <span class="sync-status" id="syncStatus" data-estado="carregando" role="status"></span>
+        <button class="btn-logout" id="btnLogout"><svg class="ico" aria-hidden="true"><use href="#i-sair"/></svg>Sair</button>
       </div>
     </aside>
     <main id="main" class="main"></main>
@@ -107,6 +152,39 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
   <script src="js/firebase-config.js"></script>
-  <script src="app.js"></script>
+
+  <!-- Aplicativo: núcleo, serviços, telas e, por último, a inicialização -->
+  <script src="js/core/utilitarios.js"></script>
+  <script src="js/core/catalogos.js"></script>
+  <script src="js/core/dados.js"></script>
+  <script src="js/core/autenticacao.js"></script>
+  <script src="js/core/interface.js"></script>
+  <script src="js/core/graficos.js"></script>
+  <script src="js/core/backup.js"></script>
+  <script src="js/core/busca.js"></script>
+  <script src="js/servicos/pix-pdf.js"></script>
+  <script src="js/servicos/mensalidades-automaticas.js"></script>
+  <script src="js/servicos/whatsapp.js"></script>
+  <script src="js/servicos/ciclo-cliente.js"></script>
+  <script src="js/servicos/termos-pdf.js"></script>
+  <script src="js/telas/calculadora.js"></script>
+  <script src="js/telas/painel.js"></script>
+  <script src="js/telas/clientes.js"></script>
+  <script src="js/telas/clientes-evolucao.js"></script>
+  <script src="js/telas/cobrancas.js"></script>
+  <script src="js/telas/recorrencias.js"></script>
+  <script src="js/telas/indicacoes.js"></script>
+  <script src="js/telas/agenda.js"></script>
+  <script src="js/telas/servicos.js"></script>
+  <script src="js/telas/mensalidades.js"></script>
+  <script src="js/telas/saidas.js"></script>
+  <script src="js/telas/tickets.js"></script>
+  <script src="js/telas/negociacoes.js"></script>
+  <script src="js/telas/orvyn.js"></script>
+  <script src="js/telas/repositorios.js"></script>
+  <script src="js/telas/relatorios.js"></script>
+  <script src="js/telas/contratos.js"></script>
+  <script src="js/telas/configuracoes.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

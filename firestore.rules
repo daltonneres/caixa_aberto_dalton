@@ -1,0 +1,27 @@
+// Regras de segurança sugeridas para o Caixa Aberto.
+// Este arquivo NÃO é aplicado sozinho: compare com o que já está em
+// Console do Firebase > Firestore Database > Regras antes de publicar.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Dados da conta: o dono e os colaboradores cadastrados por ele.
+    match /users/{dono}/app/data {
+      function ehDono() { return request.auth != null && request.auth.uid == dono; }
+      function ehColaborador() {
+        return request.auth != null && resource != null
+          && request.auth.uid in resource.data.get('colaboradores', []);
+      }
+      allow read, write: if ehDono();
+      allow get: if ehColaborador();
+      // colaborador edita os dados, mas não muda quem tem acesso
+      allow update: if ehColaborador()
+        && request.resource.data.get('colaboradores', []) == resource.data.get('colaboradores', []);
+    }
+
+    // Vínculo "sou colaborador de outra conta": só a própria pessoa.
+    match /users/{uid}/link/{doc} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
