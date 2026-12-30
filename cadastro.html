@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Dados para contratação</title>
+<style>body{margin:0;background:#111318;color:#eee;font:16px system-ui,sans-serif}main{max-width:520px;margin:auto;padding:24px}label{display:block;margin:14px 0}input:not([type=checkbox]){display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:12px;border-radius:8px;border:1px solid #454a57;background:#1b1e26;color:inherit;font:inherit}button{width:100%;padding:14px;border:0;border-radius:8px;background:#b7ff44;color:#111318;font:bold 16px system-ui}</style></head>
+<body><main><h1>Dados para contratação</h1><form id="ficha">
+<label>Nome completo *<input name="nome" type="text" maxlength="200" required></label>
+<label>CPF *<input name="cpf" type="text" maxlength="200" required></label>
+<label>Data de nascimento<input name="nascimento" type="date" maxlength="200"></label>
+<label>WhatsApp com DDD *<input name="tel" type="tel" maxlength="200" required></label>
+<label>E-mail *<input name="email" type="email" maxlength="200" required></label>
+<label>Cargo ou função (se for empresa)<input name="cargo" type="text" maxlength="200"></label>
+<label>Razão social ou nome da instituição<input name="razao" type="text" maxlength="200"></label>
+<label>CNPJ<input name="cnpj" type="text" maxlength="200"></label>
+<label>Endereço completo *<input name="endereco" type="text" maxlength="200" required></label>
+<label>Cidade/UF *<input name="cidade" type="text" maxlength="200" required></label>
+<label>Contato de emergência: nome<input name="emergNome" type="text" maxlength="200"></label>
+<label>Contato de emergência: telefone<input name="emergTel" type="tel" maxlength="200"></label>
+<label>Parentesco ou relação<input name="emergParentesco" type="text" maxlength="200"></label>
+<label><input type="checkbox" required> Autorizo o uso destes dados para elaborar o contrato e prestar o serviço.</label>
+<button type="submit">Enviar</button><p id="status" role="status"></p></form></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script>
+const dono = new URLSearchParams(location.search).get('u'), form = document.getElementById('ficha'), st = document.getElementById('status');
+if (!dono) form.textContent = 'Link incompleto. Peça um novo link a quem enviou.';
+form.addEventListener('submit', async e => {
+  e.preventDefault(); const b = form.querySelector('button'); b.disabled = true; st.textContent = 'Enviando...';
+  try {
+    await db.collection('users').doc(dono).collection('fichas').add({ ...Object.fromEntries(new FormData(form)), criado: firebase.firestore.FieldValue.serverTimestamp() });
+    form.textContent = 'Recebemos os seus dados. Obrigado!';
+  } catch (err) { console.error(err); b.disabled = false; st.textContent = 'Não foi possível enviar. Tente de novo ou avise quem mandou o link.' }
+});
+</script></body></html>

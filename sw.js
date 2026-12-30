@@ -7,7 +7,7 @@
    Ao criar ou renomear um arquivo, atualize a lista ARQUIVOS e suba a versão.
    ======================================================= */
 
-const CACHE = 'caixa-aberto-v26';
+const CACHE = 'caixa-aberto-v27';
 
 const ARQUIVOS = [
   './',
@@ -21,6 +21,7 @@ const ARQUIVOS = [
   './js/qrcode.js',
   './js/firebase-config.js',
   './js/core/utilitarios.js',
+  './js/telas/fichas.js',
   './js/core/catalogos.js',
   './js/core/dados.js',
   './js/core/autenticacao.js',

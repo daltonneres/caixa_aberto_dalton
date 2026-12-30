@@ -238,6 +238,10 @@ function openClientModal(id, onSaved) {
           <input class="input" id="cEmergenciaNome" value="${editing ? escapeHtml(editing.emergenciaNome || '') : ''}">
         </div>
         <div class="field">
+          <label class="field-label">Contato de emergência — parentesco ou relação (opcional)</label>
+          <input class="input" id="cEmergenciaParentesco" value="${editing ? escapeHtml(editing.emergenciaParentesco || '') : ''}">
+        </div>
+        <div class="field">
           <label class="field-label">Contato de emergência — telefone (opcional)</label>
           <input class="input" id="cEmergenciaTelefone" placeholder="Com DDD" value="${editing ? escapeHtml(editing.emergenciaTelefone || '') : ''}">
         </div>
@@ -457,6 +461,7 @@ function openClientModal(id, onSaved) {
       pastaDocumentos,
       dataNascimento: qs('#cNascimento').value || null,
       emergenciaNome: qs('#cEmergenciaNome').value.trim(),
+      emergenciaParentesco: qs('#cEmergenciaParentesco').value.trim(),
       emergenciaTelefone: onlyDigits(qs('#cEmergenciaTelefone').value) || null,
       clienteDesde: qs('#cDesde').value || null,
       planoId: planoId || null,
@@ -523,7 +528,7 @@ function renderClienteDetalhe(clientId) {
         </div>
         <div class="view-desc">
           ${client.dataNascimento ? '🎂 ' + formatDataAniversario(client.dataNascimento) : ''}
-          ${client.emergenciaNome ? (client.dataNascimento ? ' · ' : '') + '🆘 ' + escapeHtml(client.emergenciaNome) + (client.emergenciaTelefone ? ' (' + escapeHtml(client.emergenciaTelefone) + ')' : '') : ''}
+          ${client.emergenciaNome ? (client.dataNascimento ? ' · ' : '') + '🆘 ' + escapeHtml(client.emergenciaNome) + (client.emergenciaParentesco ? ', ' + escapeHtml(client.emergenciaParentesco) : '') + (client.emergenciaTelefone ? ' (' + escapeHtml(client.emergenciaTelefone) + ')' : '') : ''}
         </div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">

@@ -147,6 +147,7 @@ function navigate(view, options = {}) {
   const renderers = {
     dashboard: renderDashboard,
     clientes: renderClientes,
+    fichas: renderFichas,
     tickets: renderTickets,
     calculadora: renderCalculadora,
     cobrancas: renderCobrancas,
