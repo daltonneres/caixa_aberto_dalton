@@ -7,7 +7,7 @@
    Ao criar ou renomear um arquivo, atualize a lista ARQUIVOS e suba a versão.
    ======================================================= */
 
-const CACHE = 'caixa-aberto-v47';
+const CACHE = 'caixa-aberto-v48';
 
 const ARQUIVOS = [
   './',
@@ -60,6 +60,8 @@ const ARQUIVOS = [
   './assets/contrato-template-v2.html',
   './js/telas/configuracoes.js',
   './js/app.js',
+  './privacidade.html',
+  './assets/termos-e-privacidade.pdf',
   './images/icon-192.png',
   './images/icon-512.png',
   './images/icon-512-maskable.png',

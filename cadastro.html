@@ -21,7 +21,7 @@ summary{cursor:pointer;font-weight:600;font-size:17px}
 .opcoes{display:flex;gap:8px;flex-wrap:wrap}
 button{border:1px solid var(--brand);border-radius:8px;padding:11px 16px;font:600 15px 'IBM Plex Sans',system-ui,sans-serif;cursor:pointer;background:var(--card);color:var(--brand)}
 button.cheio{background:#0559F5;border-color:#0559F5;color:#fff}button:disabled{opacity:.6}
-.aceite{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:4px 0 16px}.aceite input{margin-top:4px}
+.aceite{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:4px 0 16px}.aceite input{margin-top:4px}a{color:var(--brand)}
 #enviar{width:100%;padding:14px}#status{color:var(--erro)}
 #cepAviso{font-size:14px;color:var(--soft);margin:8px 0 0}#cepOpcoes button{display:block;width:100%;text-align:left;margin-top:8px}
 </style></head>
@@ -59,7 +59,7 @@ button.cheio{background:#0559F5;border-color:#0559F5;color:#fff}button:disabled{
 <label>Telefone<input name="emergTel" type="tel" maxlength="200"></label>
 <label>Parentesco ou relação<input name="emergParentesco" type="text" maxlength="200"></label>
 </details></fieldset>
-<label class="aceite"><input type="checkbox" required> Autorizo o uso destes dados para elaborar o contrato e prestar o serviço.</label>
+<label class="aceite"><input type="checkbox" required> <span>Li e aceito os <a href="privacidade.html#termos" target="_blank">Termos de Uso</a> e a <a href="privacidade.html#privacidade" target="_blank">Política de Privacidade</a>, e autorizo o uso destes dados para elaborar o contrato e prestar o serviço.</span></label>
 <button type="submit" class="cheio" id="enviar">Enviar dados</button><p id="status" role="status"></p>
 </form></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
@@ -137,10 +137,11 @@ form.addEventListener('submit', async e => {
   const dados = { ...Object.fromEntries(new FormData(form)), endereco, cidade: `${v('municipio')}/${v('uf')}`, criado: firebase.firestore.FieldValue.serverTimestamp() };
   const colecao = db.collection('users').doc(dono).collection('fichas');
   try {
-    try { await colecao.add(telPrevio ? { ...dados, telEnviado: telPrevio } : dados); }
+    const base = telPrevio ? { ...dados, telEnviado: telPrevio } : dados;
+    try { await colecao.add({ ...base, aceiteTermos: '2027-01-01' }); }
     catch (err) {
-      // se as regras do Firebase não aceitarem o campo extra, envia sem ele
-      if (!telPrevio || err.code !== 'permission-denied') throw err;
+      // se as regras do Firebase não aceitarem campos extras, envia sem eles
+      if (err.code !== 'permission-denied') throw err;
       await colecao.add(dados);
     }
     form.textContent = 'Recebemos os seus dados. Obrigado!';

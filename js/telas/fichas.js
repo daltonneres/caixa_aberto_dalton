@@ -15,7 +15,7 @@ function cartaoFicha(f) {
   const status = !f.telEnviado ? '' : semPais(f.telEnviado) === semPais(f.tel)
     ? '<span class="ficha-selo ok">WhatsApp confirmado</span>'
     : '<span class="ficha-selo corrigido">WhatsApp corrigido pelo cliente</span>';
-  const linhas = [['WhatsApp', f.tel], ['E-mail', f.email], ['Cidade', f.cidade], ['Recebida em', data]].filter(l => l[1]);
+  const linhas = [['WhatsApp', f.tel], ['E-mail', f.email], ['Cidade', f.cidade], ['Recebida em', data], ['Termos aceitos (versão)', f.aceiteTermos]].filter(l => l[1]);
   return `<article class="ficha-card">
     <h3>${escapeHtml(f.razao || f.nome || 'Sem nome')}</h3>${status}
     <dl>${linhas.map(([r, v]) => `<div><dt>${r}</dt><dd>${escapeHtml(v)}</dd></div>`).join('')}</dl>
