@@ -36,8 +36,8 @@ function contratoUsaOrvyn(registro) {
 }
 // Contratos gerados antes das cláusulas de renovação, pausa e cancelamento continuam saindo
 // com o texto original (v1), que é o que foi assinado.
-const MODELO_CONTRATO_ATUAL = 2;
-const arquivoDoModelo = (registro, ext) => `assets/contrato-template${registro._modelo === MODELO_CONTRATO_ATUAL ? '' : '-v1'}.${ext}`;
+const MODELO_CONTRATO_ATUAL = 3;
+const arquivoDoModelo = (registro, ext) => `assets/contrato-template${registro._modelo === MODELO_CONTRATO_ATUAL ? '' : registro._modelo === 2 ? '-v2' : '-v1'}.${ext}`;
 const MARCADOR_PENDENTE = '【A PREENCHER】';
 let _contratosOrigemFiltro = 'pessoal';
 
@@ -74,6 +74,8 @@ function renderContratos() {
             </div>
             <div class="ledger-actions">
               <button class="btn btn-ghost btn-sm" data-baixar-docx="${c.id}">⬇️ Word</button>
+              <button type="button" class="btn btn-primary btn-sm" data-assinar="${c.id}">Assinatura</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-documentos="${c.id}">Documentos</button>
               <button class="btn btn-ghost btn-sm" data-baixar-pdf="${c.id}">⬇️ PDF</button>
               <button class="btn btn-ghost btn-sm" data-editar-contrato="${c.id}">Editar</button>
               <button class="btn btn-danger btn-sm" data-del-contrato="${c.id}">Excluir</button>
@@ -87,6 +89,8 @@ function renderContratos() {
   qsa('[data-contrato-origem]').forEach(b => b.onclick = () => navigate('contratos', { origem: b.dataset.contratoOrigem }));
   qs('#btnNovoContrato').onclick = () => openContratoModal();
   qsa('[data-baixar-docx]').forEach(b => b.onclick = () => gerarContratoDocx(getContratos().find(x => x.id === b.dataset.baixarDocx)));
+  qsa('[data-assinar]').forEach(b => b.onclick = () => openAssinatura(getContratos().find(x => x.id === b.dataset.assinar)));
+  qsa('[data-documentos]').forEach(b => b.onclick = () => openDocumentos(getContratos().find(x => x.id === b.dataset.documentos)));
   qsa('[data-baixar-pdf]').forEach(b => b.onclick = () => gerarContratoPDF(getContratos().find(x => x.id === b.dataset.baixarPdf)));
   qsa('[data-editar-contrato]').forEach(b => b.onclick = () => openContratoModal(b.dataset.editarContrato));
   qsa('[data-del-contrato]').forEach(b => b.onclick = async () => {
@@ -117,6 +121,7 @@ const CONTRATO_CAMPOS_EXTRA = [
   { grupo: 'Domínio, hospedagem e suporte', key: 'canal_suporte', label: 'Canal de suporte', default: 'WhatsApp, em horário comercial' },
   { grupo: 'Domínio, hospedagem e suporte', key: 'prazo_resposta_suporte', label: 'Prazo de resposta do suporte (dias úteis)', default: '1' },
 
+  { grupo: 'Renovação e pausa', key: 'prazo_exclusao_dados', label: 'Excluir dados após o encerramento (dias)', default: '' },
   { grupo: 'Renovação e pausa', key: 'indice_reajuste', label: 'Índice do reajuste anual', default: 'IPCA (IBGE)' },
   { grupo: 'Renovação e pausa', key: 'pausa_maxima_dias', label: 'Pausa máxima por ano (dias)', tipo: 'number', min: '0', default: '60' },
 
@@ -389,7 +394,7 @@ function openContratoModal(editingId) {
 
     const manterAntigo = editing && editing._modelo !== MODELO_CONTRATO_ATUAL && !qs('#ctModeloNovo').checked;
     const dados = {
-      _modelo: manterAntigo ? 1 : MODELO_CONTRATO_ATUAL,
+      _modelo: manterAntigo ? (editing._modelo || 1) : MODELO_CONTRATO_ATUAL,
       _clientId: qs('#ctClienteExistente').value || null,
       _origem: (clientById(qs('#ctClienteExistente').value)?.origem || editing?._origem || _contratosOrigemFiltro || 'pessoal'),
       _tipo: tipo,
@@ -441,6 +446,7 @@ function openContratoModal(editingId) {
 
 async function gerarContratoDocx(registro) {
   if (!registro) return;
+  if (!(await completarCampos(registro, 'Word'))) return;
   avisarContratadoIncompleto(registro);
   try {
     if (typeof PizZip === 'undefined') throw new Error('A biblioteca PizZip não carregou. Confira sua internet ou se algum bloqueador de anúncios/rastreadores está travando o unpkg.com.');
@@ -475,6 +481,24 @@ async function gerarContratoDocx(registro) {
       contentTypesXml = contentTypesXml.replace('</Types>', '<Default Extension="png" ContentType="image/png"/></Types>');
       pacote.file('[Content_Types].xml', contentTypesXml);
     }
+    const ass = ler('minhaAssinatura');
+    if (ass) {
+      const img = new Image(); img.src = ass; await img.decode();
+      const cx = 1463040, cy = Math.min(548640, Math.round(cx * img.height / img.width));
+      const par = paragrafoLogo.replace(/rId8/g, 'rIdAss').replace('w:val="right"', 'w:val="left"')
+        .split(`cx="${largura}" cy="${altura}"`).join(`cx="${Math.round(cy * img.width / img.height)}" cy="${cy}"`)
+        .replace(/(<wp:docPr[^>]*?\bid=")\d+/, '$1900');
+      let contratado = false;
+      const xml = pacote.file('word/document.xml').asText().replace(/<w:p[ >].*?<\/w:p>/gs, p => {
+        const texto = p.replace(/<[^>]+>/g, '').trim();
+        if (contratado && texto.startsWith('___')) { contratado = false; return par + p; }
+        if (texto) contratado = texto === 'CONTRATADO';
+        return p;
+      });
+      pacote.file('word/document.xml', xml);
+      pacote.file('word/media/assinatura.png', ass.split(',')[1], { base64: true });
+      pacote.file('word/_rels/document.xml.rels', pacote.file('word/_rels/document.xml.rels').asText().replace('</Relationships>', '<Relationship Id="rIdAss" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/assinatura.png"/></Relationships>'));
+    }
     const out = pacote.generate({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
     const url = URL.createObjectURL(out);
     const a = document.createElement('a');
@@ -490,6 +514,7 @@ async function gerarContratoDocx(registro) {
 
 async function gerarContratoPDF(registro) {
   if (!registro) return;
+  if (!(await completarCampos(registro, 'PDF'))) return;
   avisarContratadoIncompleto(registro);
   try {
     if (typeof html2pdf === 'undefined') throw new Error('A biblioteca html2pdf.js não carregou. Confira sua internet ou se algum bloqueador de anúncios/rastreadores está travando o cdnjs.cloudflare.com.');
@@ -511,6 +536,13 @@ async function gerarContratoPDF(registro) {
     if (!container.querySelector('img')) container.insertAdjacentHTML('afterbegin', '<div style="text-align:right; margin-bottom:12px;"><img src="images/dalton-neres-colorida.png" alt="Dalton Neres Developer" style="width:150px;"></div>');
     container.querySelectorAll('img').forEach(img => { img.src = logoUrl; img.alt = logoNome; img.style.width = usaOrvyn ? '150px' : '150px'; });
     container.style.cssText = 'width:720px; padding:20px; font-family:Georgia,serif; font-size:12.5px; line-height:1.5; background:#fff; color:#111;';
+    const ass = ler('minhaAssinatura');
+    if (ass) container.querySelectorAll('p').forEach(p => {
+      const linha = p.nextElementSibling;
+      if (p.textContent.trim() !== 'CONTRATADO' || !linha || !linha.textContent.startsWith('___')) return;
+      const img = document.createElement('img'); img.src = ass; img.alt = 'Assinatura'; img.style.cssText = 'display:block;max-height:60px;max-width:220px';
+      p.after(img);
+    });
     wrapper.appendChild(container);
     document.body.appendChild(wrapper);
     await Promise.all(Array.from(container.querySelectorAll('img')).map(img => img.decode ? img.decode() : new Promise(resolve => { if (img.complete) resolve(); else { img.onload = resolve; img.onerror = resolve; } })));

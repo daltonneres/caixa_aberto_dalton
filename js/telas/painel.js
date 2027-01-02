@@ -25,7 +25,7 @@ function itensDeAtencao() {
     sub: 'Anexe antes de enviar ao cliente', abrir: () => abrirCobrancas({ status: 'faltando' }) });
   const orc = getOrcamentos().filter(o => ['enviado', 'aguardando_retorno'].includes(o.status) && daysUntil(o.atualizadoEm || o.criadoEm) <= -3);
   if (orc.length) itens.push({ nivel: 'medio', titulo: plural(orc.length, 'orçamento sem resposta', 'orçamentos sem resposta'),
-    sub: 'Sem novidade há 3 dias ou mais', abrir: () => { _servicosTab = 'orcamentos'; navigate('servicos'); } });
+    sub: 'Sem novidade há 3 dias ou mais', abrir: () => { _propostasTab = 'orcamentos'; navigate('propostas'); } });
   const neg = getNegociacoes();
   const comissoes = neg.filter(n => !n.contratacaoPaga).reduce((s, n) => s + comissaoContratacao(n), 0) +
     neg.filter(n => Number(n.valorMensalidade) > 0 && !mensalidadeEstaPagaEsteMes(n)).reduce((s, n) => s + comissaoMensal(n), 0);
@@ -215,7 +215,7 @@ function renderDashboard() {
   qs('#qaCobranca').onclick = () => openChargeModal();
   qs('#qaCliente').onclick = () => openClientModal();
   qs('#qaReuniao').onclick = () => openMeetingModal(null, null, () => renderDashboard());
-  qs('#qaOrcamento').onclick = () => { _servicosTab = 'orcamentos'; navigate('servicos'); };
+  qs('#qaOrcamento').onclick = () => { _propostasTab = 'orcamentos'; navigate('propostas'); };
   qs('#toggleDashboardValues').onclick = () => {
     _dashboardValuesHidden = !_dashboardValuesHidden;
     localStorage.setItem('ca_hide_dashboard_values', String(_dashboardValuesHidden));

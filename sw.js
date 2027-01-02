@@ -7,7 +7,7 @@
    Ao criar ou renomear um arquivo, atualize a lista ARQUIVOS e suba a versão.
    ======================================================= */
 
-const CACHE = 'caixa-aberto-v27';
+const CACHE = 'caixa-aberto-v47';
 
 const ARQUIVOS = [
   './',
@@ -22,6 +22,8 @@ const ARQUIVOS = [
   './js/firebase-config.js',
   './js/core/utilitarios.js',
   './js/telas/fichas.js',
+  './js/telas/propostas.js',
+  './js/telas/documentos.js',
   './js/core/catalogos.js',
   './js/core/dados.js',
   './js/core/autenticacao.js',
@@ -51,6 +53,11 @@ const ARQUIVOS = [
   './js/telas/repositorios.js',
   './js/telas/relatorios.js',
   './js/telas/contratos.js',
+  './js/telas/reajustes.js',
+  './js/telas/dominios.js',
+  './js/telas/termos.js',
+  './assets/contrato-template-v2.docx',
+  './assets/contrato-template-v2.html',
   './js/telas/configuracoes.js',
   './js/app.js',
   './images/icon-192.png',

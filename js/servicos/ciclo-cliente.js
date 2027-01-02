@@ -54,10 +54,17 @@ function contratoDoCliente(id) {
 
 // Data-base: o mais recente entre assinatura do contrato, última renovação e volta de um
 // cancelamento. Sem nada disso, vale o "cliente desde".
+// primeira mensalidade cobrada; sem cobrança lançada, vale o início da recorrência
+function inicioDaCobranca(c) {
+  const primeira = getCharges().filter(ch => ch.clientId === c.id && cobrancaEhMensalidade(ch) && Number(ch.valor) > 0 && ch.vencimento)
+    .map(ch => ch.vencimento).sort()[0];
+  if (primeira) return primeira;
+  return c.recorrenciaInicio ? `${c.recorrenciaInicio}-${String(diaVencimentoValido(c.diaVencimento)).padStart(2, '0')}` : null;
+}
 function proximaRenovacao(c) {
   if (!(Number(c.valorPlano) > 0) || cancelamentoAberto(c)) return null;
   const contrato = contratoDoCliente(c.id);
-  const bases = [contrato && contrato.data_assinatura,
+  const bases = [inicioDaCobranca(c) || (contrato && contrato.data_assinatura),
     ...historicoDe(c).map(h => h.tipo === 'renovacao' ? h.data : h.tipo === 'cancelamento' ? h.voltouEm : null)].filter(Boolean).sort();
   const base = bases.pop() || c.clienteDesde;
   if (!base) return null;
@@ -247,7 +254,7 @@ function openCancelamentoModal(clientId) {
     const dias = Math.max(0, Math.round(Number(qs('#cicloDias').value) || 0));
     fim = pedido ? somarDias(pedido, dias) : '';
     if (!fim) return;
-    const aVencer = mensalidadesAteOFim(c, fim);
+    const aVencer = temTermosNovos(c) && qs('#cicloIniciativa').value === 'cliente' && qs('#cicloModalidade').value !== 'descumprimento' ? [] : mensalidadesAteOFim(c, fim);
     const abertas = getCharges().filter(ch => ch.clientId === c.id && ch.status !== 'pago' && (ch.vencimento || '') <= fim);
     const linhas = [['Último dia de serviço', formatDateBR(fim)], ['Entregar arquivos e acessos até', formatDateBR(somarDias(fim, PRAZO_ENTREGA_ARQUIVOS))],
       ['Já em aberto até lá', formatCurrency(somaValores(abertas))]];
@@ -259,6 +266,7 @@ function openCancelamentoModal(clientId) {
   recalcular();
   qs('#cicloModalidade').onchange = () => { qs('#cicloDias').value = MODALIDADES_CANCELAMENTO[qs('#cicloModalidade').value].dias; recalcular(); };
   qs('#cicloPedido').onchange = recalcular;
+  qs('#cicloIniciativa').onchange = recalcular;
   qs('#cicloDias').oninput = recalcular;
   qs('#cicloCancelar').onclick = closeModal;
   qs('#cicloForm').onsubmit = e => {
@@ -271,6 +279,18 @@ function openCancelamentoModal(clientId) {
       recorrenteAntes: pausa ? pausa.recorrenteAntes : !!c.recorrente, voltouEm: null, revertidoEm: null, entregueEm: null
     };
     const historico = pausa ? trocarRegistro(c, pausa.id, { ate: fim > pausa.desde ? fim : pausa.desde }) : historicoDe(c);
+    const ct = contratoDoCliente(c.id);
+    if (temTermosNovos(c) && registro.iniciativa === 'cliente' && registro.modalidade !== 'descumprimento' && Number(c.valorPlano) > 0) {
+      // item 14.5: paga só uma mensalidade (a do mês, se ainda aberta) ou mais uma, se a do mês já foi paga
+      registro.taxa = true;
+      const mes = registro.pedidoEm.slice(0, 7), doMes = cobMensalidadeNoMes(getCharges(), c.id, mes);
+      registro.removidas = mensalidadesEmAberto(c.id, v => v.slice(0, 7) > mes);
+      const fora = new Set(registro.removidas.map(ch => ch.id)), lista = getCharges().filter(ch => !fora.has(ch.id));
+      if (!doMes || doMes.status === 'pago') lista.push({ id: `canc-${registro.id}`, clientId: c.id, descricao: 'Taxa de cancelamento (1 mensalidade)', valor: Number(c.valorPlano), vencimento: registro.pedidoEm, status: 'pendente', dataPagamento: null, tipoCobranca: 'taxa_cancelamento', formasPagamento: [] });
+      saveCharges(lista);
+      salvarCiclo(c.id, { recorrente: false, historico: [...historico, registro] });
+      closeModal(); atualizarTela();
+    } else
     gravarComDesfazer(c, `${c.nome}: cancelamento registrado, com serviço até ${formatDateBR(fim)}.`, { historico: [...historico, registro] }, null, registro.removidas);
     enviarTermo(c.id, registro.id);
   };
@@ -288,7 +308,7 @@ async function openRetomarModal(clientId) {
     if (!await confirmar(`Desistir do cancelamento de ${c.nome}? O contrato segue normalmente, com as mensalidades de sempre.`, { ok: 'Manter cliente' })) return;
     salvarCiclo(c.id, { historico: trocarRegistro(c, canc.id, { revertidoEm: hoje, removidas: [] }) });
     const existentes = new Set(getCharges().map(ch => ch.id));
-    saveCharges([...getCharges(), ...(canc.removidas || []).filter(ch => !existentes.has(ch.id))]);
+    saveCharges([...getCharges().filter(ch => ch.id !== `canc-${canc.id}` || ch.status === 'pago'), ...(canc.removidas || []).filter(ch => !existentes.has(ch.id))]);
     gerarMensalidadesRecorrentes();
     atualizarTela();
     avisar(`${c.nome}: cancelamento desfeito.`, { tipo: 'ok' });
@@ -481,6 +501,7 @@ function atencaoDoCiclo() {
   const ativos = getClients();
   const abrirFiltro = status => () => { _clientesAba = 'lista'; _clientesFiltro = { busca: '', status, ordem: 'nome', origem: 'todos' }; navigate('clientes'); };
 
+  dominiosAVencer().forEach(c => itens.push({ nivel: daysUntil(c.dominio.vence) < 0 ? 'alto' : 'medio', titulo: `Domínio ${escapeHtml(c.dominio.nome)}`, sub: `Vence em ${formatDateBR(c.dominio.vence)}`, abrir: () => navigate('dominios') }));
   const renovar = ativos.map(c => ({ c, r: renovacaoProxima(c) })).filter(x => x.r).sort((a, b) => a.r.dias - b.r.dias);
   if (renovar.length === 1) {
     const { c, r } = renovar[0];

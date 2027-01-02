@@ -1,35 +1,149 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>Dados para contratação</title>
-<style>body{margin:0;background:#111318;color:#eee;font:16px system-ui,sans-serif}main{max-width:520px;margin:auto;padding:24px}label{display:block;margin:14px 0}input:not([type=checkbox]){display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:12px;border-radius:8px;border:1px solid #454a57;background:#1b1e26;color:inherit;font:inherit}button{width:100%;padding:14px;border:0;border-radius:8px;background:#b7ff44;color:#111318;font:bold 16px system-ui}</style></head>
-<body><main><h1>Dados para contratação</h1><form id="ficha">
-<label>Nome completo *<input name="nome" type="text" maxlength="200" required></label>
-<label>CPF *<input name="cpf" type="text" maxlength="200" required></label>
+<link rel="icon" type="image/png" href="images/icon-192.png">
+<link rel="apple-touch-icon" href="images/icon-192.png">
+<title>Dados para contratação | Dalton Neres Developer</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--paper:#F5F7FC;--card:#fff;--ink:#171A21;--soft:#626C7B;--line:#D9E1EF;--brand:#0559F5;--brand-bg:#E6EEFF;--erro:#AE3B27}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#101522;--card:#1C2434;--ink:#F3F6FC;--soft:#A6B0C1;--line:#303B50;--brand:#4D8BFF;--brand-bg:#1A2D53;--erro:#E37B62}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 'IBM Plex Sans',system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:28px 16px 48px}
+header img{width:150px;display:block;margin-bottom:24px}h1{font-size:26px;line-height:1.2;margin:0 0 6px}header p{margin:0 0 20px;color:var(--soft)}
+fieldset,.aviso{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:0 0 14px;min-width:0}
+legend{float:left;width:100%;font-weight:600;font-size:17px;padding:0;margin-bottom:4px}legend+*{clear:both}
+label{display:block;margin-top:12px;font-size:14px;font-weight:500}
+input:not([type=checkbox]),select{display:block;width:100%;margin-top:5px;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:inherit;font:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+summary{cursor:pointer;font-weight:600;font-size:17px}
+#confirma{margin-top:12px;padding:14px;border-radius:8px;background:var(--brand-bg)}#confirma strong{display:block;font-size:20px;margin:2px 0 10px}
+.opcoes{display:flex;gap:8px;flex-wrap:wrap}
+button{border:1px solid var(--brand);border-radius:8px;padding:11px 16px;font:600 15px 'IBM Plex Sans',system-ui,sans-serif;cursor:pointer;background:var(--card);color:var(--brand)}
+button.cheio{background:#0559F5;border-color:#0559F5;color:#fff}button:disabled{opacity:.6}
+.aceite{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:4px 0 16px}.aceite input{margin-top:4px}
+#enviar{width:100%;padding:14px}#status{color:var(--erro)}
+#cepAviso{font-size:14px;color:var(--soft);margin:8px 0 0}#cepOpcoes button{display:block;width:100%;text-align:left;margin-top:8px}
+</style></head>
+<body><main>
+<header>
+<picture><source srcset="images/dalton-neres-branca.png" media="(prefers-color-scheme: dark)"><img src="images/dalton-neres-colorida.png" alt="Dalton Neres Developer"></picture>
+<h1 id="titulo">Dados para contratação</h1>
+<p>Preencha para eu preparar o seu contrato. Os campos com * são obrigatórios.</p>
+</header>
+<form id="ficha">
+<fieldset><legend>Seus dados</legend>
+<label>Nome completo *<input name="nome" type="text" maxlength="200" required autocomplete="name" pattern="\s*\S+\s+\S.*" title="Informe nome e sobrenome" placeholder="Nome e sobrenome"></label>
+<div id="confirma" hidden>Este é o seu WhatsApp?<strong id="telMostrado"></strong><div class="opcoes"><button type="button" class="cheio" id="telSim">Sim, é esse</button><button type="button" id="telCorrigir">Corrigir número</button></div></div>
+<label>WhatsApp com DDD *<input name="tel" type="tel" maxlength="200" required autocomplete="tel"></label>
+<label>E-mail *<input name="email" type="email" maxlength="200" required autocomplete="email"></label>
+<label>CPF *<input name="cpf" type="text" maxlength="200" required inputmode="numeric"></label>
 <label>Data de nascimento<input name="nascimento" type="date" maxlength="200"></label>
-<label>WhatsApp com DDD *<input name="tel" type="tel" maxlength="200" required></label>
-<label>E-mail *<input name="email" type="email" maxlength="200" required></label>
-<label>Cargo ou função (se for empresa)<input name="cargo" type="text" maxlength="200"></label>
-<label>Razão social ou nome da instituição<input name="razao" type="text" maxlength="200"></label>
+</fieldset>
+<fieldset><legend>Endereço</legend>
+<label>CEP (se não souber, deixe em branco)<input id="cep" maxlength="120" inputmode="numeric" autocomplete="postal-code"></label>
+<label>Estado *<select id="uf" required><option value="">Escolha</option><option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option></select></label>
+<label>Cidade *<input id="municipio" maxlength="120" required autocomplete="address-level2"></label>
+<label>Rua ou avenida *<input id="rua" maxlength="120" required></label>
+<label>Número (ou s/n) *<input id="numero" maxlength="120" required></label>
+<label>Complemento<input id="complemento" maxlength="120"></label>
+<label>Bairro *<input id="bairro" maxlength="120" required></label>
+<div id="cepOpcoes"></div><p id="cepAviso" role="status"></p></fieldset>
+<fieldset><details><summary>Empresa ou instituição (se houver)</summary>
+<label>Razão social ou nome<input name="razao" type="text" maxlength="200"></label>
 <label>CNPJ<input name="cnpj" type="text" maxlength="200"></label>
-<label>Endereço completo *<input name="endereco" type="text" maxlength="200" required></label>
-<label>Cidade/UF *<input name="cidade" type="text" maxlength="200" required></label>
-<label>Contato de emergência: nome<input name="emergNome" type="text" maxlength="200"></label>
-<label>Contato de emergência: telefone<input name="emergTel" type="tel" maxlength="200"></label>
+<label>Seu cargo ou função<input name="cargo" type="text" maxlength="200"></label>
+</details></fieldset>
+<fieldset><details><summary>Contato de emergência (opcional)</summary>
+<label>Nome<input name="emergNome" type="text" maxlength="200"></label>
+<label>Telefone<input name="emergTel" type="tel" maxlength="200"></label>
 <label>Parentesco ou relação<input name="emergParentesco" type="text" maxlength="200"></label>
-<label><input type="checkbox" required> Autorizo o uso destes dados para elaborar o contrato e prestar o serviço.</label>
-<button type="submit">Enviar</button><p id="status" role="status"></p></form></main>
+</details></fieldset>
+<label class="aceite"><input type="checkbox" required> Autorizo o uso destes dados para elaborar o contrato e prestar o serviço.</label>
+<button type="submit" class="cheio" id="enviar">Enviar dados</button><p id="status" role="status"></p>
+</form></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="js/firebase-config.js"></script>
 <script>
-const dono = new URLSearchParams(location.search).get('u'), form = document.getElementById('ficha'), st = document.getElementById('status');
+// link curto: "#código" com nome|telefone|conta. Links antigos (?u=...) continuam valendo
+let curto = null;
+try {
+  const h = location.hash.slice(1);
+  if (h && !h.includes('=')) curto = new TextDecoder().decode(Uint8Array.from(atob(h.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))).split('|');
+} catch (e) { console.warn(e); }
+const dono = new URLSearchParams(location.search).get('u') || curto?.[2] || LINK_PUBLICO.dono, form = document.getElementById('ficha'), st = document.getElementById('status');
+const el = id => document.getElementById(id);
+// nome e telefone vêm depois do "#": essa parte do link não é enviada ao servidor do site
+const previo = new URLSearchParams(curto ? { n: curto[0] || '', t: curto[1] ? '55' + curto[1] : '' } : location.hash.slice(1));
+const nomePrevio = (previo.get('n') || '').slice(0, 200), telPrevio = (previo.get('t') || '').replace(/\D/g, '').slice(0, 13);
+const formatar = d => (d.length > 11 && d.startsWith('55') ? d.slice(2) : d).replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3');
+let pendente = false;
+if (nomePrevio) { el('titulo').textContent = `Olá, ${nomePrevio.split(' ')[0]}!`; }
+if (telPrevio) {
+  pendente = true;
+  form.tel.value = el('telMostrado').textContent = formatar(telPrevio);
+  form.tel.parentElement.hidden = true;
+  el('confirma').hidden = false;
+}
+const resolver = () => { pendente = false; el('confirma').hidden = true; form.tel.parentElement.hidden = false; st.textContent = ''; };
+el('telSim').onclick = () => { resolver(); form.tel.readOnly = true; };
+el('telCorrigir').onclick = () => { resolver(); form.tel.value = ''; form.tel.focus(); };
+// CEP: pelo endereço (preenche sozinho) ou pelo número (preenche o endereço)
+let cepAuto = false, busca = 0, espera;
+const mascara = v => v.replace(/\D/g, '').slice(0, 8).replace(/^(\d{5})(\d)/, '$1-$2');
+const viacep = async caminho => (await fetch(`https://viacep.com.br/ws/${caminho}/json/`)).json();
+const limpo = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const usar = r => { el('cep').value = r.cep; cepAuto = true; if (!el('bairro').value) el('bairro').value = r.bairro; el('cepOpcoes').textContent = ''; el('cepAviso').textContent = 'CEP preenchido automaticamente.'; };
+async function acharCep() {
+  const uf = el('uf').value, cidade = el('municipio').value.trim(), rua = el('rua').value.trim(), vez = ++busca;
+  el('cepOpcoes').textContent = '';
+  if (el('cep').value && !cepAuto) return;
+  if (cepAuto) { el('cep').value = ''; cepAuto = false; }
+  el('cepAviso').textContent = '';
+  if (!uf || cidade.length < 3 || rua.length < 3) return;
+  try {
+    let lista = await viacep([uf, cidade, rua].map(encodeURIComponent).join('/'));
+    if (vez !== busca) return;
+    const doBairro = lista.filter(r => limpo(r.bairro) === limpo(el('bairro').value));
+    if (doBairro.length) lista = doBairro;
+    if (!lista.length) el('cepAviso').textContent = 'Não achei o CEP. Pode enviar sem ele.';
+    else if (new Set(lista.map(r => r.cep)).size === 1) usar(lista[0]);
+    else {
+      el('cepAviso').textContent = 'Achei mais de um CEP. Toque no seu, se souber qual é:';
+      lista.slice(0, 5).forEach(r => { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${r.cep} · ${r.bairro} ${r.complemento}`; b.onclick = () => usar(r); el('cepOpcoes').appendChild(b); });
+    }
+  } catch (e) { if (vez === busca) el('cepAviso').textContent = 'Não consegui buscar o CEP agora. Pode enviar sem ele.'; }
+}
+['uf', 'municipio', 'rua', 'bairro'].forEach(i => el(i).addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(acharCep, 700); }));
+el('cep').addEventListener('input', async () => {
+  el('cep').value = mascara(el('cep').value); cepAuto = false; clearTimeout(espera); const vez = ++busca;
+  const n = el('cep').value.replace('-', ''); if (n.length !== 8) return;
+  try {
+    const r = await viacep(n); if (vez !== busca || r.erro) return;
+    el('uf').value = r.uf; el('municipio').value = r.localidade;
+    if (r.logradouro) el('rua').value = r.logradouro;
+    if (r.bairro) el('bairro').value = r.bairro;
+  } catch (e) { console.warn(e); }
+});
 if (!dono) form.textContent = 'Link incompleto. Peça um novo link a quem enviou.';
 form.addEventListener('submit', async e => {
-  e.preventDefault(); const b = form.querySelector('button'); b.disabled = true; st.textContent = 'Enviando...';
+  e.preventDefault();
+  if (pendente) { st.textContent = 'Antes de enviar, confirme ou corrija o seu WhatsApp.'; el('telSim').focus(); return; }
+  const b = el('enviar'); b.disabled = true; st.textContent = 'Enviando...';
+  const v = i => el(i).value.trim();
+  const endereco = [v('rua'), v('numero'), v('complemento'), v('bairro'), v('cep') && 'CEP ' + v('cep')].filter(Boolean).join(', ').slice(0, 200);
+  const dados = { ...Object.fromEntries(new FormData(form)), endereco, cidade: `${v('municipio')}/${v('uf')}`, criado: firebase.firestore.FieldValue.serverTimestamp() };
+  const colecao = db.collection('users').doc(dono).collection('fichas');
   try {
-    await db.collection('users').doc(dono).collection('fichas').add({ ...Object.fromEntries(new FormData(form)), criado: firebase.firestore.FieldValue.serverTimestamp() });
+    try { await colecao.add(telPrevio ? { ...dados, telEnviado: telPrevio } : dados); }
+    catch (err) {
+      // se as regras do Firebase não aceitarem o campo extra, envia sem ele
+      if (!telPrevio || err.code !== 'permission-denied') throw err;
+      await colecao.add(dados);
+    }
     form.textContent = 'Recebemos os seus dados. Obrigado!';
-  } catch (err) { console.error(err); b.disabled = false; st.textContent = 'Não foi possível enviar. Tente de novo ou avise quem mandou o link.' }
+  } catch (err) { console.error(err); b.disabled = false; st.textContent = 'Não foi possível enviar. Tente de novo ou avise quem mandou o link.'; }
 });
 </script></body></html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="images/icon-192.png">
+<link rel="apple-touch-icon" href="images/icon-192.png">
+<title>Proposta | Dalton Neres Developer</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--azul:#0559F5;--c:#0559F5;--sobre:#fff}
+*{box-sizing:border-box}body{margin:0;background:#F5F7FC;color:#171A21;font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:28px 16px 100px}header img{width:150px}
+h1{font-size:clamp(28px,7vw,42px);line-height:1.1;margin:26px 0 10px}h2{font-size:22px;margin:40px 0 12px}.soft{color:#626C7B}
+.cartao{background:#fff;border:1px solid #D9E1EF;border-radius:12px;padding:18px}
+.app{background:#fff;border:8px solid #171A21;border-radius:28px;max-width:370px;margin:auto;overflow:hidden}
+.topo{background:var(--c);color:var(--sobre);padding:18px;font-weight:700;font-size:18px}.tela{padding:14px;min-height:330px}
+.linha{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #D9E1EF}
+button,.botao{border:0;border-radius:8px;background:var(--c);color:var(--sobre);font:600 14px 'IBM Plex Sans',system-ui,sans-serif;padding:9px 13px;cursor:pointer;text-decoration:none}
+button:disabled{background:#D9E1EF;color:#626C7B}.aviso{margin-top:12px;padding:12px;border-radius:8px;background:#E4F1E8;color:#1F7A4D;font-weight:500}
+.num{font-size:28px;font-weight:700}.precos{display:flex;gap:28px;flex-wrap:wrap}
+li{margin:6px 0}#aprovar{display:inline-block;background:var(--azul);color:#fff;font-size:17px;padding:15px 24px;margin-top:24px}
+.hero{background:linear-gradient(140deg,var(--c),#0b1430 130%);color:#fff;border-radius:22px;padding:30px 22px;margin-top:18px}
+.hero h1{margin:0 0 10px}.hero p{margin:0 0 18px;opacity:.92}.hero a{display:inline-block;background:#fff;color:#171A21;font-weight:600;padding:12px 18px;border-radius:10px;text-decoration:none}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.grade div{background:#fff;border:1px solid #D9E1EF;border-top:4px solid var(--c);border-radius:12px;padding:16px}.grade b{display:block;margin-bottom:4px}.grade i{font-style:normal;font-size:28px}
+ol{list-style:none;padding:0;counter-reset:p}ol li{counter-increment:p;display:flex;gap:12px;align-items:center;background:#fff;border-radius:12px;padding:12px;margin:8px 0}
+ol li:before{content:counter(p);background:var(--c);color:var(--sobre);border-radius:50%;width:30px;height:30px;display:grid;place-items:center;flex:none;font-weight:700}
+#investimento{border:2px solid var(--c);box-shadow:0 14px 34px rgba(5,25,80,.12)}
+.indica{background:#E4F1E8;color:#14532f;border-radius:16px;padding:20px;margin-top:32px}.indica h2{margin:0 0 6px}
+details{background:#fff;border:1px solid #D9E1EF;border-radius:10px;padding:13px;margin:8px 0}summary{cursor:pointer;font-weight:600}details p{margin:8px 0 0}
+.final{text-align:center;margin-top:40px}
+</style></head>
+<body><main id="pagina">
+<header><img src="images/dalton-neres-colorida.png" alt="Dalton Neres Developer"></header>
+<section class="hero"><h1 id="titulo"></h1><p id="intro"></p><a href="#demo" id="verdemo">Testar a demonstração</a></section>
+<h2 id="demo">Experimente agora</h2><p class="soft">Toque nos botões. É uma demonstração com dados de exemplo, já com o nome e a cor do seu negócio.</p>
+<div class="app"><div class="topo" id="marca"></div><div class="tela"><div id="lista"></div><div id="retorno" role="status"></div></div></div>
+<h2>O que muda no seu dia a dia</h2><div class="cartao"><ul id="ganhos"></ul></div>
+<h2>O que está incluso</h2><div class="cartao"><ul id="itens"></ul></div>
+<h2>Investimento</h2><div class="cartao" id="investimento"><div class="precos" id="precos"></div><p class="soft" id="condicoes"></p></div>
+<h2>Como funciona</h2><ol><li>Você aprova a proposta.</li><li>Alinhamos textos, fotos e detalhes.</li><li>Você testa e pede ajustes.</li><li>O sistema vai para o ar.</li></ol>
+<div id="extras" hidden>
+<h2>Por que fazer com a gente</h2><div class="grade">
+<div><i>🤝</i><b>Atendimento humanizado</b>Você fala direto com quem faz o seu projeto.</div>
+<div><i>🌐</i><b>Domínio grátis por 1 ano</b>O seu endereço na internet, com a cara do seu negócio.</div>
+<div><i>🔔</i><b>Sem susto no domínio</b>Avisamos antes de vencer e só renovamos com a sua autorização.</div>
+<div><i>📁</i><b>O que é seu, é seu</b>Arquivos e acessos do projeto pago são entregues a você.</div></div>
+<div class="indica"><h2>🎁 Indique e ganhe</h2>Indicou um negócio e ele fechou com a gente? Você ganha 1 mensalidade grátis.</div>
+<h2>Dúvidas comuns</h2>
+<details><summary>Como assino o contrato?</summary><p id="assinatura">O contrato e os termos seguem em PDF, e você pode assinar pelo gov.br (assinador.iti.br).</p></details>
+<details id="faqMensal"><summary>A mensalidade muda?</summary><p>É reajustada a cada 12 meses de cobrança pela inflação (IPCA), arredondada para número inteiro, com aviso de 30 dias.</p></details>
+<details id="faqCancela"><summary>E se eu quiser cancelar?</summary><p>Há taxa de 1 mensalidade: se a do mês já estiver paga, você paga mais uma; se não, só essa. Sem taxa se o motivo for a recusa do reajuste ou falha nossa.</p></details>
+</div>
+<div class="final"><h2>Vamos tirar essa ideia do papel?</h2><p class="soft">Chame no WhatsApp para tirar dúvidas ou aprovar.</p><a class="botao" id="aprovar" target="_blank" rel="noopener">Quero o meu</a></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const criar = (tag, texto, pai) => { const e = document.createElement(tag); e.textContent = texto; if (pai) pai.appendChild(e); return e; };
+const brl = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const DEMOS = {
+  agenda: { acao: 'Agendar', linhas: [['Corte e escova · 09:00', 'Seu horário das 09:00 está reservado.'], ['Manicure · 10:30', 'Seu horário das 10:30 está reservado.'], ['Hidratação · 14:00', 'Seu horário das 14:00 está reservado.']],
+    ganhos: ['Seu cliente agenda sozinho, a qualquer hora.', 'Menos tempo respondendo mensagem para marcar horário.', 'A agenda do dia fica organizada em um só lugar.'] },
+  loja: { acao: 'Adicionar', linhas: [['Produto em destaque · R$ 89,90', 89.9], ['Mais vendido · R$ 59,90', 59.9], ['Novidade · R$ 129,90', 129.9]],
+    ganhos: ['Seus produtos ficam expostos a qualquer hora.', 'O cliente escolhe antes de falar com você.', 'Um catálogo bonito valoriza a sua marca.'] },
+  gestao: { acao: 'Dar baixa', linhas: [['Cliente A · R$ 150,00', 150], ['Cliente B · R$ 320,00', 320], ['Cliente C · R$ 90,00', 90]],
+    ganhos: ['Você vê quem pagou e quem falta pagar.', 'Cobranças deixam de depender da memória.', 'Os números do mês ficam sempre à mão.'] }
+};
+try {
+  const b64 = location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/');
+  const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0))));
+  const demo = DEMOS[d.t] || DEMOS.agenda;
+  if (/^#[0-9a-f]{6}$/i.test(d.cor)) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(d.cor.slice(i, i + 2), 16));
+    document.documentElement.style.setProperty('--c', d.cor);
+    document.documentElement.style.setProperty('--sobre', (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#171A21' : '#fff');
+  }
+  $('titulo').textContent = `${d.c.split(' ')[0]}, olha como o ${d.n} pode ficar`;
+  $('verdemo').onclick = e => { e.preventDefault(); $('demo').scrollIntoView({ behavior: 'smooth' }); };
+  $('intro').textContent = 'Nesta página você testa a ideia, vê o que está incluso e quanto custa.';
+  $('marca').textContent = d.n;
+  let total = 0;
+  demo.linhas.forEach(([nome, valor]) => {
+    const linha = criar('div', '', $('lista')); linha.className = 'linha'; criar('span', nome, linha);
+    const bt = criar('button', demo.acao, linha);
+    bt.onclick = () => {
+      bt.disabled = true; bt.textContent = 'Feito';
+      if (d.t !== 'agenda') total += valor;
+      $('retorno').className = 'aviso';
+      $('retorno').textContent = d.t === 'loja' ? `Carrinho: ${brl(total)}` : d.t === 'gestao' ? `Recebido hoje: ${brl(total)}` : valor;
+    };
+  });
+  demo.ganhos.forEach(t => criar('li', t, $('ganhos')));
+  d.i.forEach(t => criar('li', t, $('itens')));
+  [['Criação', d.u, ''], ['Mensalidade', d.m, '/mês']].forEach(([rotulo, v, suf]) => {
+    if (!v) return;
+    const box = criar('div', '', $('precos')); criar('div', rotulo, box).className = 'soft'; criar('div', brl(v) + suf, box).className = 'num';
+  });
+  const data = String(d.val).split('-').reverse().join('/');
+  $('condicoes').textContent = (d.p ? `Prazo de entrega: ${d.p}. ` : '') + `Proposta válida até ${data}.`;
+  const hoje = new Date().toLocaleDateString('sv-SE');
+  if (d.r) {
+    $('extras').hidden = false;
+    if (d.s) $('assinatura').textContent += ' Se preferir, use o link ' + d.s;
+    if (!(d.m > 0)) { $('faqMensal').hidden = true; $('faqCancela').hidden = true; }
+  }
+  if (d.val < hoje) { $('aprovar').textContent = 'Pedir proposta atualizada'; $('condicoes').textContent = `Esta proposta venceu em ${data}.`; }
+  $('aprovar').href = `https://wa.me/${String(d.w || '').replace(/\D/g, '')}?text=` + encodeURIComponent(d.val < hoje ? `Olá! A proposta do ${d.n} venceu. Pode me enviar uma atualizada?` : `Olá! Vi a proposta do ${d.n} e quero seguir.`);
+} catch (e) { $('pagina').textContent = 'Link de proposta incompleto. Peça um novo link a quem enviou.'; }
+</script></body></html>

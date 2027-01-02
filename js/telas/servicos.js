@@ -2,17 +2,19 @@
 
 // ---------- SERVIÇOS, MENSALIDADES E ORÇAMENTOS (tela única com abas) ----------
 function renderServicos() {
+  // os orçamentos ficam na aba Propostas; ações de lá redesenham aquela tela
+  if (currentView === 'propostas') return renderPropostas();
+  if (_servicosTab === 'orcamentos') _servicosTab = 'catalogo';
   const servicos = getServicos();
   const planos = getMensalidades();
   const recorrentes = getClients().filter(c => c.recorrente);
   const receitaMensal = recorrentes.reduce((sum, c) => sum + (Number(c.valorPlano) || 0), 0);
-  const orcAbertos = getOrcamentos().filter(o => ['nao_enviado', 'enviado', 'aguardando_retorno'].includes(o.status || 'nao_enviado')).length;
 
   qs('#main').innerHTML = `
     <div class="view-header">
       <div>
         <div class="view-title">Serviços</div>
-        <div class="view-desc">Catálogo, planos de suporte recorrentes e orçamentos — tudo num lugar só</div>
+        <div class="view-desc">Catálogo e planos de suporte recorrentes</div>
       </div>
     </div>
 
@@ -29,16 +31,11 @@ function renderServicos() {
         <div class="stat-label">Recorrente / mês</div>
         <div class="stat-value emerald">${formatCurrency(receitaMensal)}</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Orçamentos em aberto</div>
-        <div class="stat-value amber">${orcAbertos}</div>
-      </div>
     </div>
 
     <div class="tabs" role="tablist">
       <button class="tab-btn ${_servicosTab === 'catalogo' ? 'active' : ''}" data-tab="catalogo" role="tab">Catálogo <span class="tab-count">${servicos.length}</span></button>
       <button class="tab-btn ${_servicosTab === 'mensalidades' ? 'active' : ''}" data-tab="mensalidades" role="tab">Mensalidades <span class="tab-count">${planos.length}</span></button>
-      <button class="tab-btn ${_servicosTab === 'orcamentos' ? 'active' : ''}" data-tab="orcamentos" role="tab">Orçamentos <span class="tab-count">${getOrcamentos().length}</span></button>
     </div>
 
     <div id="tabContent"></div>
@@ -50,7 +47,6 @@ function renderServicos() {
   });
 
   if (_servicosTab === 'mensalidades') renderTabMensalidades();
-  else if (_servicosTab === 'orcamentos') renderTabOrcamentos();
   else renderTabCatalogo();
 }
 

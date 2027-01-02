@@ -23,6 +23,7 @@ async function pdfDeBlocos(titulo, rotulo, marca, blocos) {
         txt(a, M, y, 10.5, f.reg, cor.suave);
         const s = pdfSeguro(v);
         txt(s, W - M - f.bold.widthOfTextAtSize(s, 10.5), y, 10.5, f.bold);
+        if (assinatura && papel === 'CONTRATADO') page.drawImage(assinatura, { x, y: y + 2, ...assinatura.scaleToFit(larg, 45) });
         page.drawLine({ start: { x: M, y: y - 6 }, end: { x: W - M, y: y - 6 }, thickness: 0.5, color: cor.linha });
         y -= 20;
       });
@@ -30,7 +31,10 @@ async function pdfDeBlocos(titulo, rotulo, marca, blocos) {
     }
     if (b.assinaturas) {
       garantir(110);
-      paragrafo(b.local, { depois: 40 });
+      paragrafo(b.local, { depois: 60 });
+      let assinatura = null;
+      try { const d = localStorage.getItem('minhaAssinatura'); if (d) assinatura = await doc.embedPng(d); }
+      catch (e) { console.warn('Assinatura não incluída', e); }
       const larg = (largura - 32) / 2;
       b.assinaturas.forEach(([nome, papel], i) => {
         const x = M + i * (larg + 32);
@@ -110,6 +114,7 @@ async function montarTermoPDF(clientId, registroId) {
       { texto: `3. O CONTRATADO entrega ao CONTRATANTE, até ${formatDateBR(entrega)}, os arquivos e credenciais do projeto já pagos${item('14.6')}.` },
       ...(contrato ? [{ texto: '4. Planos pagos antecipadamente seguem a regra de restituição do item 10.4.5 do contrato.' }] : []),
       ...(h.modalidade === 'acordo' ? [{ texto: `${contrato ? 5 : 4}. Cumpridas as condições acima, as partes dão quitação quanto aos serviços aqui cancelados.` }] : []),
+      ...(h.taxa ? [{ texto: TAXA_TEXTO }] : []),
       assinatura
     ];
   }

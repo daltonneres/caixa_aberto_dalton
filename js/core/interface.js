@@ -148,6 +148,7 @@ function navigate(view, options = {}) {
     dashboard: renderDashboard,
     clientes: renderClientes,
     fichas: renderFichas,
+    propostas: renderPropostas,
     tickets: renderTickets,
     calculadora: renderCalculadora,
     cobrancas: renderCobrancas,
@@ -163,6 +164,8 @@ function navigate(view, options = {}) {
     relatorios: renderRelatorios,
     repositorios: renderRepositorios,
     contratos: renderContratos,
+    reajustes: renderReajustes,
+    dominios: renderDominios,
     config: renderConfig
   };
   _formularioAlterado = false;

@@ -31,3 +31,7 @@ db.enablePersistence({ synchronizeTabs: true }).catch(err => {
     console.warn('Este navegador não suporta cache offline do Firestore.');
   }
 });
+
+// Link curto das fichas. Em "site", coloque o endereço publicado, com https e barra no final
+// (ex.: 'https://seudominio.com.br/'). "dono" é a conta que recebe as fichas.
+const LINK_PUBLICO = { site: '', dono: 'nFJYWV2EAzPORpsa2O66uWFIX2Q2' };
